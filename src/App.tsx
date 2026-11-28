@@ -248,7 +248,6 @@ function Dashboard({ storage, account }: { storage: StateStorage; account?: Acco
         <AccountMenu
           email={account?.email}
           status={status}
-          priceStatus={priceStatus}
           onExport={exportJson}
           onImport={importJson}
           onSignOut={account?.onSignOut}
