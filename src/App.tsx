@@ -234,6 +234,16 @@ function Dashboard({ storage, account }: { storage: StateStorage; account?: Acco
       <div className="max-w-7xl mx-auto lg:flex lg:gap-6">
         <SectionNav tab={tab} onChange={changeTab} variant="rail" />
         <div className="flex-1 min-w-0 space-y-6 pb-24 lg:pb-0">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm font-bold text-white">FIRE Motivator</span>
+          <AccountMenu
+            email={account?.email}
+            status={status}
+            onExport={exportJson}
+            onImport={importJson}
+            onSignOut={account?.onSignOut}
+          />
+        </div>
         {fireAvailable && (
           <FocusBar
             progress={levelProgress}
@@ -245,13 +255,6 @@ function Dashboard({ storage, account }: { storage: StateStorage; account?: Acco
             onOpenLevel={() => setLevelOpen(true)}
           />
         )}
-        <AccountMenu
-          email={account?.email}
-          status={status}
-          onExport={exportJson}
-          onImport={importJson}
-          onSignOut={account?.onSignOut}
-        />
         {!fireAvailable && (
           <div className="bg-amber-950/30 border border-amber-800/60 text-amber-300 text-sm rounded-2xl p-5">
             ⚠️ Показники FIRE недоступні: немає курсу для {wealth.missingCurrencies.join(", ")}. Онови курси в блоці «Інші активи».
