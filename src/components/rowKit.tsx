@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 /** Shared row-action UI: swipe (mobile), ⋮ menu (desktop), modal sheet, delete confirmation, add button. */
 
 export const formInput =
-  "w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none";
+  "w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-1.5 text-base sm:text-sm text-white focus:outline-none";
 export const formLabel = "block text-[10px] uppercase text-slate-500 mb-0.5";
 
 const MOBILE_QUERY = "(max-width: 639px)";
@@ -142,9 +142,25 @@ export function FormActions({ onSave, onCancel, onDelete, saveDisabled }: { onSa
 /** In-flow custom select: the options expand inside the form instead of a native popup (which mis-positions inside sheets). */
 export function Select({ value, options, onChange, className = "" }: { value: string; options: { value: string; label: string }[]; onChange: (v: string) => void; className?: string }) {
   const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const selected = options.find((o) => o.value === value);
+
+  // Collapse when focus/tap moves elsewhere. Pointer events (not blur): iOS Safari doesn't focus buttons on tap.
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: Event) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+    };
+  }, [open]);
+
   return (
-    <div className={className}>
+    <div ref={rootRef} className={className}>
       <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)} className={`${formInput} flex items-center justify-between text-left`}>
         <span className="truncate">{selected?.label ?? "—"}</span>
         <span className="text-slate-500 text-xs ml-2">{open ? "▲" : "▼"}</span>
