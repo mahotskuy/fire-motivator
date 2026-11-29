@@ -6,6 +6,7 @@ import { usd } from "../domain/format";
 import { FIRE_GOAL_ID } from "../domain/goals";
 import type { Level } from "../domain/levels";
 import type { AppState, Deposit } from "../domain/types";
+import { plural, t } from "../i18n";
 
 type SheetState = Pick<AppState, "assets" | "genericAssets" | "fx" | "goals">;
 type OkPlan = Extract<PlanDepositResult, { ok: true }>;
@@ -27,12 +28,7 @@ const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigi
 // text-base (16px) на телефонах: iOS Safari збільшує сторінку при фокусі на полі менше 16px
 const field =
   "bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-1.5 text-base sm:text-sm text-white text-center tabular-nums focus:outline-none";
-const dayWord = (n: number) => {
-  const r = Math.round(n);
-  const t = r % 10;
-  const h = r % 100;
-  return t === 1 && h !== 11 ? "день" : t >= 2 && t <= 4 && (h < 12 || h > 14) ? "дні" : "днів";
-};
+const dayWord = (n: number) => plural(Math.round(n), ["день", "дні", "днів"], ["day", "days"]);
 
 export function DepositSheet({ state, rules, levels, year, yearInvested, yearGoal, onCommit, onClose, onOpenAssets }: Props) {
   const [values, setValues] = useState<Record<string, string>>({});
@@ -92,7 +88,7 @@ export function DepositSheet({ state, rules, levels, year, yearInvested, yearGoa
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Новий внесок"
+        aria-label={t("Новий внесок")}
         className="w-full sm:max-w-lg h-[92vh] sm:h-auto sm:max-h-[88vh] flex flex-col bg-slate-900 border-t sm:border border-slate-700 rounded-t-2xl sm:rounded-2xl shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -118,26 +114,26 @@ export function DepositSheet({ state, rules, levels, year, yearInvested, yearGoa
   }
 
   const count = lines.length;
-  const reason = !plan.ok && plan.reason === "rates" ? `Немає курсу для ${plan.missingCurrencies.join(", ")}. Онови курси в блоці «Інші активи».` : null;
+  const reason = !plan.ok && plan.reason === "rates" ? t("Немає курсу для {list}. Онови курси в блоці «Інші активи».", { list: plan.missingCurrencies.join(", ") }) : null;
 
   return shell(
     <>
       <div className="px-4 pt-3 pb-2 space-y-2.5 border-b border-slate-800">
         <div className="w-10 h-1 rounded-full bg-slate-700 mx-auto sm:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-extrabold text-white">Що купив сьогодні?</h2>
-          <button type="button" onClick={onClose} aria-label="Закрити" className="text-slate-400 hover:text-white text-lg px-1">
+          <h2 className="text-lg font-extrabold text-white">{t("Що купив сьогодні?")}</h2>
+          <button type="button" onClick={onClose} aria-label={t("Закрити")} className="text-slate-400 hover:text-white text-lg px-1">
             ✕
           </button>
         </div>
-        <p className="text-[11px] text-slate-400">Впиши, скільки купив зараз. Кількість додасться до того, що вже є. Решту рядків лишай порожніми.</p>
+        <p className="text-[11px] text-slate-400">{t("Впиши, скільки купив зараз. Кількість додасться до того, що вже є. Решту рядків лишай порожніми.")}</p>
         <div className="flex gap-2">
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="🔍 Пошук активу"
-            aria-label="Пошук активу"
+            placeholder={t("🔍 Пошук активу")}
+            aria-label={t("Пошук активу")}
             className="flex-1 min-w-0 bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-lg px-3 py-1.5 text-base sm:text-sm text-white focus:outline-none"
           />
           <button
@@ -148,13 +144,13 @@ export function DepositSheet({ state, rules, levels, year, yearInvested, yearGoa
               onlyFilled ? "bg-sky-500/20 border-sky-500/60 text-sky-200" : "border-slate-700 text-slate-300 hover:bg-slate-800"
             }`}
           >
-            Тільки куплене
+            {t("Тільки куплене")}
           </button>
         </div>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto">
-        {stocks.length > 0 && <SectionLabel>ETF та акції · скільки штук купив</SectionLabel>}
+        {stocks.length > 0 && <SectionLabel>{t("ETF та акції · скільки штук купив")}</SectionLabel>}
         {stocks.map((a) => {
           const key = `s:${a.ticker}`;
           const shares = parseAmount(values[key] ?? "");
@@ -170,10 +166,10 @@ export function DepositSheet({ state, rules, levels, year, yearInvested, yearGoa
                   <div className="text-[11px] text-slate-400 truncate">
                     {hot ? (
                       <>
-                        {num(a.shares)} → <b className="text-emerald-400">{num(a.shares + shares)} шт</b> · +{money(shares * price)}
+                        {num(a.shares)} → <b className="text-emerald-400">{t("{n} шт", { n: num(a.shares + shares) })}</b> · +{money(shares * price)}
                       </>
                     ) : (
-                      <>маєш {num(a.shares)} шт</>
+                      <>{t("маєш {n} шт", { n: num(a.shares) })}</>
                     )}
                   </div>
                 </div>
@@ -188,19 +184,19 @@ export function DepositSheet({ state, rules, levels, year, yearInvested, yearGoa
                 <div className="mt-1 text-[11px] text-slate-500">
                   {priceOpen === a.ticker || price <= 0 ? (
                     <label className="flex items-center gap-2">
-                      ціна купівлі, $
+                      {t("ціна купівлі, $")}
                       <input
                         inputMode="decimal"
                         value={prices[a.ticker] ?? ""}
                         placeholder={String(a.marketPrice)}
                         onChange={(e) => setPrices((p) => ({ ...p, [a.ticker]: e.target.value }))}
                         className={`${field} w-24`}
-                        aria-label={`${a.ticker}: ціна купівлі`}
+                        aria-label={`${a.ticker}: ${t("ціна купівлі")}`}
                       />
                     </label>
                   ) : (
                     <button type="button" onClick={() => setPriceOpen(a.ticker)} className="underline decoration-dotted hover:text-slate-300">
-                      по ${price} · змінити ціну
+                      {t("по ${price} · змінити ціну", { price })}
                     </button>
                   )}
                 </div>
@@ -209,7 +205,7 @@ export function DepositSheet({ state, rules, levels, year, yearInvested, yearGoa
           );
         })}
 
-        {generics.length > 0 && <SectionLabel>Інші активи · скільки додав</SectionLabel>}
+        {generics.length > 0 && <SectionLabel>{t("Інші активи · скільки додав")}</SectionLabel>}
         {generics.map((g) => {
           const key = `g:${g.id}`;
           const amount = parseAmount(values[key] ?? "");
@@ -228,7 +224,7 @@ export function DepositSheet({ state, rules, levels, year, yearInvested, yearGoa
                       </>
                     ) : (
                       <>
-                        маєш {usd(g.amount)} {g.currency}
+                        {t("маєш {amount}", { amount: `${usd(g.amount)} ${g.currency}` })}
                         {g.goalId !== FIRE_GOAL_ID && <> · {goalName(g.goalId)}</>}
                       </>
                     )}
@@ -240,7 +236,7 @@ export function DepositSheet({ state, rules, levels, year, yearInvested, yearGoa
                     value={values[key] ?? ""}
                     placeholder="0"
                     onChange={(e) => set(key, e.target.value)}
-                    aria-label={`${g.name}: додано ${g.currency}`}
+                    aria-label={`${g.name}: ${t("додано {currency}", { currency: g.currency })}`}
                     className={`${field} w-28 text-right`}
                   />
                   <span className="text-[11px] text-slate-500 w-8">{g.currency}</span>
@@ -251,22 +247,22 @@ export function DepositSheet({ state, rules, levels, year, yearInvested, yearGoa
         })}
 
         {stocks.length === 0 && generics.length === 0 && (
-          <p className="px-4 py-6 text-center text-xs text-slate-500">{onlyFilled ? "Ще нічого не вписано." : "Нічого не знайдено."}</p>
+          <p className="px-4 py-6 text-center text-xs text-slate-500">{onlyFilled ? t("Ще нічого не вписано.") : t("Нічого не знайдено.")}</p>
         )}
 
         <div className="px-4 py-3 text-[11px] text-slate-500">
-          Немає потрібного ETF?{" "}
+          {t("Немає потрібного ETF?")}{" "}
           <button type="button" onClick={onOpenAssets} className="underline text-slate-300 hover:text-white">
-            Додай його у вкладці «Активи»
+            {t("Додай його у вкладці «Активи»")}
           </button>
-          , і він з'явиться тут.
+          {t(", і він з'явиться тут.")}
         </div>
       </div>
 
       <div className="border-t border-slate-800 px-4 pt-3 pb-4 space-y-2.5 bg-slate-900 rounded-b-2xl">
         <div className="flex items-baseline justify-between">
           <span className="text-xs text-slate-400">
-            Разом куплено · {count} поз.
+            {t("Разом куплено · {count} поз.", { count })}
           </span>
           <span className="text-2xl font-extrabold text-white tabular-nums">${usd(ok?.deposit.totalUsd ?? 0)}</span>
         </div>
@@ -276,23 +272,23 @@ export function DepositSheet({ state, rules, levels, year, yearInvested, yearGoa
           ) : ok ? (
             ok.deposit.fireUsd > 0 ? (
               <>
-                FIRE ближче на <b className="text-emerald-400">{Math.round(ok.deposit.daysCloser)} {dayWord(ok.deposit.daysCloser)}</b>
+                {t("FIRE ближче на")} <b className="text-emerald-400">{Math.round(ok.deposit.daysCloser)} {dayWord(ok.deposit.daysCloser)}</b>
                 {ok.deposit.levelAfter > ok.deposit.levelBefore && (
                   <>
-                    {" "}· <b className="text-indigo-300">+{ok.deposit.levelAfter - ok.deposit.levelBefore} рівн.</b>
+                    {" "}· <b className="text-indigo-300">{t("+{n} рівн.", { n: ok.deposit.levelAfter - ok.deposit.levelBefore })}</b>
                   </>
                 )}
               </>
             ) : (
-              <>Ці гроші йдуть не у FIRE, а в окрему ціль.</>
+              <>{t("Ці гроші йдуть не у FIRE, а в окрему ціль.")}</>
             )
           ) : (
-            <>Впиши, що купив, і тут з'явиться, що це дасть.</>
+            <>{t("Впиши, що купив, і тут з'явиться, що це дасть.")}</>
           )}
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl border border-slate-700 text-slate-300 text-sm font-semibold hover:bg-slate-800">
-            Скасувати
+            {t("Скасувати")}
           </button>
           <button
             type="button"
@@ -300,7 +296,7 @@ export function DepositSheet({ state, rules, levels, year, yearInvested, yearGoa
             disabled={!ok}
             className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:hover:bg-emerald-500 text-emerald-950 font-extrabold text-sm transition"
           >
-            Зберегти внесок
+            {t("Зберегти внесок")}
           </button>
         </div>
       </div>
@@ -316,11 +312,11 @@ function Stepper({ name, value, onChange, onStep }: { name: string; value: strin
   const btn = "w-8 h-8 rounded-lg border border-slate-700 bg-slate-800 text-white text-lg leading-none hover:bg-slate-700";
   return (
     <div className="flex items-center gap-1 shrink-0">
-      <button type="button" className={btn} onClick={() => onStep(-1)} aria-label={`${name}: менше`}>
+      <button type="button" className={btn} onClick={() => onStep(-1)} aria-label={`${name}: ${t("менше")}`}>
         −
       </button>
-      <input inputMode="decimal" value={value} placeholder="0" onChange={(e) => onChange(e.target.value)} aria-label={`${name}: куплено штук`} className={`${field} w-16`} />
-      <button type="button" className={btn} onClick={() => onStep(1)} aria-label={`${name}: більше`}>
+      <input inputMode="decimal" value={value} placeholder="0" onChange={(e) => onChange(e.target.value)} aria-label={`${name}: ${t("куплено штук")}`} className={`${field} w-16`} />
+      <button type="button" className={btn} onClick={() => onStep(1)} aria-label={`${name}: ${t("більше")}`}>
         +
       </button>
     </div>
@@ -353,30 +349,30 @@ function Summary({
   const goalDone = yearGoal > 0 && previousYearInvested < yearGoal && yearInvested >= yearGoal;
   const cushion = deposit.items.filter((i) => !i.fire);
   const praise = gained.length
-    ? `Новий рівень: ${gained[gained.length - 1].title}. Так тримати!`
+    ? t("Новий рівень: {title}. Так тримати!", { title: gained[gained.length - 1].title })
     : deposit.fireUsd === 0
-      ? "Подушка росте. Так тримати!"
-      : "Кожен внесок купує тобі свободу.";
+      ? t("Подушка росте. Так тримати!")
+      : t("Кожен внесок купує тобі свободу.");
   const card = "rounded-xl bg-slate-950/70 border border-slate-800 p-3";
 
   return (
     <>
       <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-5 pb-3 space-y-4">
         <div className="text-center space-y-1">
-          <div className="text-xs text-slate-400">Інвестовано сьогодні</div>
+          <div className="text-xs text-slate-400">{t("Інвестовано сьогодні")}</div>
           <div className="text-5xl font-extrabold text-emerald-400 tabular-nums">+${usd(deposit.totalUsd)}</div>
           <div className="font-bold text-white text-sm">{praise}</div>
-          {goalDone && <div className="text-amber-300 text-sm font-bold">🏆 Ціль {year} року виконано!</div>}
+          {goalDone && <div className="text-amber-300 text-sm font-bold">{t("🏆 Ціль {year} року виконано!", { year })}</div>}
         </div>
 
         <ul className="rounded-xl bg-slate-950/70 border border-slate-800 divide-y divide-slate-800/70 text-xs">
           {deposit.items.map((i) => (
             <li key={i.kind === "stock" ? i.ticker : i.assetId} className="flex justify-between gap-3 px-3 py-2">
               <span className="text-slate-200 truncate">
-                {i.kind === "stock" ? `${i.ticker} +${num(i.shares)} шт` : `${i.name} +${usd(i.amount)} ${i.currency}`}
+                {i.kind === "stock" ? `${i.ticker} +${t("{n} шт", { n: num(i.shares) })}` : `${i.name} +${usd(i.amount)} ${i.currency}`}
               </span>
               <span className="text-slate-400 tabular-nums shrink-0">
-                {i.kind === "stock" ? `по $${i.price} · ` : ""}${usd(i.usd)}
+                {i.kind === "stock" ? `${t("по ${price}", { price: i.price })} · ` : ""}${usd(i.usd)}
               </span>
             </li>
           ))}
@@ -388,21 +384,21 @@ function Summary({
               <b className="block text-lg text-emerald-400 tabular-nums">
                 {Math.round(deposit.daysCloser)} {dayWord(deposit.daysCloser)}
               </b>
-              <span className="text-[11px] text-slate-400">FIRE настане раніше</span>
+              <span className="text-[11px] text-slate-400">{t("FIRE настане раніше")}</span>
             </div>
             <div className={card}>
               <b className="block text-lg text-sky-400 tabular-nums">${usd(deposit.projectedUsd)}</b>
-              <span className="text-[11px] text-slate-400">стільки акції виростуть до FIRE</span>
+              <span className="text-[11px] text-slate-400">{t("стільки акції виростуть до FIRE")}</span>
             </div>
             <div className={card}>
               <b className="block text-lg text-amber-400 tabular-nums">
                 {Math.round(deposit.freedomDays)} {dayWord(deposit.freedomDays)}
               </b>
-              <span className="text-[11px] text-slate-400">свободи куплено вже зараз</span>
+              <span className="text-[11px] text-slate-400">{t("свободи куплено вже зараз")}</span>
             </div>
             <div className={card}>
               <b className="block text-lg text-white tabular-nums">+${deposit.monthlyDividends.toFixed(2)}</b>
-              <span className="text-[11px] text-slate-400">дивідендів щомісяця</span>
+              <span className="text-[11px] text-slate-400">{t("дивідендів щомісяця")}</span>
             </div>
           </div>
         )}
@@ -414,7 +410,7 @@ function Summary({
               const asset = genericAssets.find((g) => g.id === i.assetId);
               return (
                 <div key={i.assetId}>
-                  {asset ? goalName(asset.goalId) : i.name}: +${usd(i.usd)} не входить у FIRE
+                  {asset ? goalName(asset.goalId) : i.name}: +${usd(i.usd)} {t("не входить у FIRE")}
                 </div>
               );
             })}
@@ -436,19 +432,19 @@ function Summary({
 
         <div className="space-y-1.5">
           <div className="flex justify-between text-[11px] text-slate-400">
-            <span>Ціль {year}</span>
+            <span>{t("Ціль {year}", { year })}</span>
             <span>
               <b className="text-white tabular-nums">${usd(yearInvested)}</b> / ${usd(yearGoal)}
             </span>
           </div>
-          <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden" role="progressbar" aria-label={`Ціль ${year} року`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(yearPct)}>
+          <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden" role="progressbar" aria-label={t("Ціль {year} року", { year })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(yearPct)}>
             <div className="h-full rounded-full bg-gradient-to-r from-sky-500 to-sky-300" style={{ width: `${Math.max(2, yearPct)}%` }} />
           </div>
         </div>
       </div>
       <div className="px-4 pb-4 pt-2 border-t border-slate-800">
         <button type="button" onClick={onClose} className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-extrabold text-sm transition">
-          Готово
+          {t("Готово")}
         </button>
       </div>
     </>

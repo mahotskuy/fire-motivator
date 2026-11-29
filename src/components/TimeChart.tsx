@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { buildAxis, type ScaleMode } from "../domain/chartScale";
 import { signedUsd, usd } from "../domain/format";
+import { t } from "../i18n";
 
 export interface TimeSeries<K extends string> {
   key: K;
@@ -146,7 +147,7 @@ export function TimeChart<K extends string>({ points, series, fills = [], scale,
             textAnchor={points.length === 1 ? "middle" : n === 0 ? "start" : n === xLabels.length - 1 ? "end" : "middle"}
             className="fill-slate-500 text-[10px]"
           >
-            {points[i]?.live ? "Зараз" : points[i] ? shortDate(points[i].date) : ""}
+            {points[i]?.live ? t("Зараз") : points[i] ? shortDate(points[i].date) : ""}
           </text>
         ))}
 
@@ -192,7 +193,7 @@ export function TimeChart<K extends string>({ points, series, fills = [], scale,
           className="pointer-events-none absolute top-2 w-[168px] bg-slate-950/95 border border-slate-700 rounded-xl px-3 py-2 text-[11px] shadow-lg tabular-nums"
           style={{ left: tipLeft }}
         >
-          <div className="font-bold text-white mb-1">{hp.live ? `Зараз (${hp.date})` : hp.date}</div>
+          <div className="font-bold text-white mb-1">{hp.live ? `${t("Зараз")} (${hp.date})` : hp.date}</div>
           {series.map((s) => (
             <div key={s.key} className="flex items-center justify-between gap-2 text-slate-300">
               <span className="inline-flex items-center gap-1.5">

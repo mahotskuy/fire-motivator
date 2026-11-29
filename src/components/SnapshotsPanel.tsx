@@ -4,6 +4,7 @@ import { signed, today, usd } from "../domain/format";
 import { buildSnapshot, isLegacySnapshot } from "../domain/snapshots";
 import type { AppState, Snapshot } from "../domain/types";
 import type { Notify } from "./Toasts";
+import { t } from "../i18n";
 
 interface Props {
   state: AppState;
@@ -29,21 +30,21 @@ export function SnapshotsPanel({ state, totals, wealth, fxFresh, onChange, notif
     baseline && !isLegacySnapshot(baseline) && wealth !== null ? wealth - (baseline.combinedWealth ?? 0) : null;
 
   const take = () => {
-    const res = buildSnapshot(state, date || today(), note.trim() || "Місячний знімок капіталу", new Date(), fxFresh);
+    const res = buildSnapshot(state, date || today(), note.trim() || t("Місячний знімок капіталу"), new Date(), fxFresh);
     if (!res.ok) {
-      notify(`⚠️ Немає курсу для ${res.missingCurrencies.join(", ")} — снепшот не збережено. Онови курси!`, "amber");
+      notify(t("⚠️ Немає курсу для {list} — снепшот не збережено. Онови курси!", { list: res.missingCurrencies.join(", ") }), "amber");
       return;
     }
     const snap = res.snapshot;
     onChange((list) => [...list, snap].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()));
     setNote("");
-    notify(`📸 Снепшот статків на $${usd(snap.combinedWealth ?? snap.totalMarketValue)} успішно збережено!`);
-    if (snap.usedCachedRates) notify("⚠️ Снепшот використовує збережені (не оновлені) курси валют", "amber");
+    notify(t("📸 Снепшот статків на ${amount} успішно збережено!", { amount: usd(snap.combinedWealth ?? snap.totalMarketValue) }));
+    if (snap.usedCachedRates) notify(t("⚠️ Снепшот використовує збережені (не оновлені) курси валют"), "amber");
   };
 
   const remove = (id: string) => {
     onChange((list) => list.filter((s) => s.id !== id));
-    notify("🗑️ Снепшот видалено!", "amber");
+    notify(t("🗑️ Снепшот видалено!"), "amber");
   };
 
   const rows = snapshots.slice().reverse();
@@ -54,14 +55,14 @@ export function SnapshotsPanel({ state, totals, wealth, fxFresh, onChange, notif
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-              <span>📸</span> Снепшоти статків та зміна портфеля за місяць
+              <span>📸</span> {t("Снепшоти статків та зміна портфеля за місяць")}
             </h2>
             <span className="text-[11px] font-bold bg-indigo-950 text-indigo-300 border border-indigo-800 px-2.5 py-0.5 rounded-full">
-              Порівняння з останнім знімком
+              {t("Порівняння з останнім знімком")}
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-0.5">
-            Фіксуй стан портфеля раз на місяць або після поповнення, щоб бачити чисту зміну ціни акцій та нових внесків
+            {t("Фіксуй стан портфеля раз на місяць або після поповнення, щоб бачити чисту зміну ціни акцій та нових внесків")}
           </p>
         </div>
 
@@ -69,7 +70,7 @@ export function SnapshotsPanel({ state, totals, wealth, fxFresh, onChange, notif
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${inputClass} text-slate-200 font-semibold`} />
           <input
             type="text"
-            placeholder="Коментар (напр. Жовтень ЗП +$500)"
+            placeholder={t("Коментар (напр. Жовтень ЗП +$500)")}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             className={`${inputClass} flex-1 sm:w-52 text-white`}
@@ -79,7 +80,7 @@ export function SnapshotsPanel({ state, totals, wealth, fxFresh, onChange, notif
             onClick={take}
             className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition shadow-md shadow-emerald-950 flex items-center gap-1.5 shrink-0"
           >
-            <span>📸</span> Зробити снепшот зараз
+            <span>📸</span> {t("Зробити снепшот зараз")}
           </button>
         </div>
       </div>
@@ -87,13 +88,13 @@ export function SnapshotsPanel({ state, totals, wealth, fxFresh, onChange, notif
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <Card>
           <div className="flex justify-between items-center text-[11px] text-slate-400 mb-1">
-            <span>База для порівняння:</span>
+            <span>{t("База для порівняння:")}</span>
             <select
               value={baseline?.id ?? ""}
               onChange={(e) => setBaselineId(e.target.value)}
               className="bg-slate-900 border border-slate-700 text-slate-200 rounded px-1.5 py-0.5 text-[11px] font-semibold focus:outline-none"
             >
-              {snapshots.length === 0 && <option value="">Немає знімків</option>}
+              {snapshots.length === 0 && <option value="">{t("Немає знімків")}</option>}
               {snapshots.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.date} — ${usd(s.totalMarketValue)}
@@ -103,42 +104,42 @@ export function SnapshotsPanel({ state, totals, wealth, fxFresh, onChange, notif
           </div>
           <div className="text-lg font-extrabold text-slate-200">${baseline ? usd(baseline.totalMarketValue) : 0}</div>
           <div className="text-[11px] text-slate-500 mt-1">
-            {baseline ? `Знімок від ${baseline.date} (${baseline.note})` : "Зроби перший знімок вище"}
+            {baseline ? t("Знімок від {date} ({note})", { date: baseline.date, note: baseline.note }) : t("Зроби перший знімок вище")}
           </div>
           {baseline && (
             <div className="text-[11px] mt-1 text-slate-400">
               {isLegacySnapshot(baseline)
-                ? "Старий знімок: лише акції (без інших активів)"
+                ? t("Старий знімок: лише акції (без інших активів)")
                 : wealthDelta === null
-                  ? "Зміна загальних статків недоступна (немає курсу)"
-                  : `Загальні статки: ${signed(wealthDelta)}$${usd(wealthDelta)} від знімка`}
+                  ? t("Зміна загальних статків недоступна (немає курсу)")
+                  : t("Загальні статки: {delta} від знімка", { delta: `${signed(wealthDelta)}$${usd(wealthDelta)}` })}
             </div>
           )}
         </Card>
 
         <Card>
-          <span className="text-[11px] text-slate-400 block mb-1">📊 Загальна зміна портфеля</span>
+          <span className="text-[11px] text-slate-400 block mb-1">{t("📊 Загальна зміна портфеля")}</span>
           <div className={`text-lg font-extrabold ${!cmp || cmp.totalDelta >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
             {cmp ? `${signed(cmp.totalDelta)}$${usd(cmp.totalDelta)} (${cmp.totalDeltaPct.toFixed(1)}%)` : "+$0 (0%)"}
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">Ринок + нові внески</div>
+          <div className="text-[11px] text-slate-400 mt-1">{t("Ринок + нові внески")}</div>
         </Card>
 
         <Card>
-          <span className="text-[11px] text-slate-400 block mb-1">📈 Чиста зміна ціни ETF (Ринок)</span>
+          <span className="text-[11px] text-slate-400 block mb-1">{t("📈 Чиста зміна ціни ETF (Ринок)")}</span>
           <div className={`text-lg font-extrabold ${!cmp || cmp.marketDelta >= 0 ? "text-sky-400" : "text-rose-400"}`}>
             {cmp ? `${signed(cmp.marketDelta)}$${usd(cmp.marketDelta)}` : "+$0"}
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">Без урахування нових покупок</div>
+          <div className="text-[11px] text-slate-400 mt-1">{t("Без урахування нових покупок")}</div>
         </Card>
 
         <Card>
-          <span className="text-[11px] text-slate-400 block mb-1">💵 Додано своїх коштів та темп/міс</span>
+          <span className="text-[11px] text-slate-400 block mb-1">{t("💵 Додано своїх коштів та темп/міс")}</span>
           <div className="text-lg font-extrabold text-indigo-400">+${cmp ? usd(cmp.costBasisDelta) : 0}</div>
           <div className="text-[11px] text-slate-400 mt-1">
             {cmp
-              ? `Темп за 30 дн.: ${signed(cmp.monthlyPace)}$${usd(cmp.monthlyPace)}/міс (${cmp.daysDiff} дн.)`
-              : "Темп зміни за 30 дн.: $0/міс"}
+              ? t("Темп за 30 дн.: {pace}/міс ({days} дн.)", { pace: `${signed(cmp.monthlyPace)}$${usd(cmp.monthlyPace)}`, days: cmp.daysDiff })
+              : t("Темп зміни за 30 дн.: $0/міс")}
           </div>
         </Card>
       </div>
@@ -147,13 +148,13 @@ export function SnapshotsPanel({ state, totals, wealth, fxFresh, onChange, notif
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="border-b border-slate-800 text-[11px] text-slate-400 uppercase">
-              <th className="pb-2 pr-2">Дата знімка</th>
-              <th className="pb-2 px-2">Ринкова вартість акцій ($)</th>
-              <th className="pb-2 px-2">Загальні статки ($)</th>
-              <th className="pb-2 px-2">Вкладено (Cost Basis)</th>
-              <th className="pb-2 px-2">Зміна до попереднього</th>
-              <th className="pb-2 px-2">Чистий рух ціни ETF</th>
-              <th className="pb-2 px-2">Склад портфеля / Нотатка</th>
+              <th className="pb-2 pr-2">{t("Дата знімка")}</th>
+              <th className="pb-2 px-2">{t("Ринкова вартість акцій ($)")}</th>
+              <th className="pb-2 px-2">{t("Загальні статки ($)")}</th>
+              <th className="pb-2 px-2">{t("Вкладено (Cost Basis)")}</th>
+              <th className="pb-2 px-2">{t("Зміна до попереднього")}</th>
+              <th className="pb-2 px-2">{t("Чистий рух ціни ETF")}</th>
+              <th className="pb-2 px-2">{t("Склад портфеля / Нотатка")}</th>
               <th className="pb-2 pl-2 text-right" />
             </tr>
           </thead>
@@ -161,7 +162,7 @@ export function SnapshotsPanel({ state, totals, wealth, fxFresh, onChange, notif
             {rows.length === 0 && (
               <tr>
                 <td colSpan={8} className="py-4 text-center text-slate-500">
-                  Ще не збережено жодного снепшоту статків
+                  {t("Ще не збережено жодного снепшоту статків")}
                 </td>
               </tr>
             )}
@@ -174,21 +175,21 @@ export function SnapshotsPanel({ state, totals, wealth, fxFresh, onChange, notif
                   <td className="py-2.5 px-2 font-extrabold text-emerald-400">${usd(s.totalMarketValue)}</td>
                   <td className="py-2.5 px-2 text-sky-300 font-bold">
                     {isLegacySnapshot(s) ? (
-                      <span className="text-[10px] text-slate-500 font-normal">legacy (лише акції)</span>
+                      <span className="text-[10px] text-slate-500 font-normal">{t("legacy (лише акції)")}</span>
                     ) : (
                       <>
                         ${usd(s.combinedWealth ?? 0)}
                         {s.usedCachedRates && (
-                          <span className="ml-1 text-[10px] text-amber-400 font-normal" title="Використано збережені курси">⚠️ кеш курсів</span>
+                          <span className="ml-1 text-[10px] text-amber-400 font-normal" title={t("Використано збережені курси")}>{t("⚠️ кеш курсів")}</span>
                         )}
                       </>
                     )}
                   </td>
                   <td className="py-2.5 px-2 text-slate-300">${usd(s.totalCostBasis || 0)}</td>
                   <td className={`py-2.5 px-2 ${prev ? (d >= 0 ? "text-emerald-400 font-bold" : "text-rose-400 font-bold") : "text-slate-400"}`}>
-                    {prev ? `${signed(d)}$${usd(d)}` : "База"}
+                    {prev ? `${signed(d)}$${usd(d)}` : t("База")}
                   </td>
-                  <td className="py-2.5 px-2 text-sky-300">активи та ціни</td>
+                  <td className="py-2.5 px-2 text-sky-300">{t("активи та ціни")}</td>
                   <td className="py-2.5 px-2 text-slate-400 truncate max-w-[200px]" title={s.positionsSummary}>
                     {s.note} — <span className="text-[10px] text-slate-500">{s.positionsSummary}</span>
                   </td>

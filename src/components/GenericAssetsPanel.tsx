@@ -7,6 +7,7 @@ import type { GenericAsset, Goal } from "../domain/types";
 import type { FxStatus } from "../hooks/useFxRates";
 import { AddButton, DeleteConfirm, FormActions, KebabMenu, Select, Sheet, SwipeHint, SwipeRow, formInput, formLabel } from "./rowKit";
 import type { Notify } from "./Toasts";
+import { t } from "../i18n";
 
 interface Props {
   genericAssets: GenericAsset[];
@@ -39,13 +40,13 @@ export function GenericAssetsPanel({ genericAssets, goals, fx, fxStatus, onRefre
     const res = createGenericAsset({ name, currency, amount: Number(amount), goalId: selectedGoal }, goals);
     if (!res.ok) {
       notify(
-        res.error === "amount" ? "⚠️ Сума має бути числом не менше нуля!" : "⚠️ Вкажи назву, валюту, суму та ціль!",
+        res.error === "amount" ? t("⚠️ Сума має бути числом не менше нуля!") : t("⚠️ Вкажи назву, валюту, суму та ціль!"),
         "amber",
       );
       return;
     }
     onChange((list) => [...list, res.asset]);
-    notify(`🏦 Актив "${res.asset.name}" додано!`);
+    notify(t("🏦 Актив \"{name}\" додано!", { name: res.asset.name }));
     setName("");
     setAmount("");
     close();
@@ -53,19 +54,19 @@ export function GenericAssetsPanel({ genericAssets, goals, fx, fxStatus, onRefre
 
   const save = (id: string, patch: Patch) => {
     onChange((list) => updateGenericAsset(list, id, patch, goals));
-    notify("☁️ Актив збережено");
+    notify(t("☁️ Актив збережено"));
   };
 
   const remove = (asset: GenericAsset) => {
     onChange((list) => removeGenericAsset(list, asset.id));
-    notify(`🗑️ Актив "${asset.name}" видалено!`, "amber");
+    notify(t("🗑️ Актив \"{name}\" видалено!", { name: asset.name }), "amber");
     setConfirming(null);
   };
 
   const valueText = (asset: GenericAsset) => {
     const v = convertToUsd(asset.amount, asset.currency, fx?.rates);
     return v === null ? (
-      <span className="text-amber-400" title="Курс недоступний">
+      <span className="text-amber-400" title={t("Курс недоступний")}>
         —
       </span>
     ) : (
@@ -81,14 +82,14 @@ export function GenericAssetsPanel({ genericAssets, goals, fx, fxStatus, onRefre
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
         <div>
           <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-            <span>🏦</span> Інші активи (<code className="text-xs text-sky-400">Generic assets</code>)
+            <span>🏦</span> {t("Інші активи")} (<code className="text-xs text-sky-400">Generic assets</code>)
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Готівка, облігації та інші залишки без тікера. Кожен актив прив'язаний до однієї цілі; вартість у $ рахується за курсом.
+            {t("Готівка, облігації та інші залишки без тікера. Кожен актив прив'язаний до однієї цілі; вартість у $ рахується за курсом.")}
           </p>
           <p className="text-xs text-slate-500 mt-0.5">
-            <span className="sm:hidden">Свайпни рядок вліво (або торкнись його), щоб змінити чи видалити</span>
-            <span className="hidden sm:inline">Натисни ⋮, щоб змінити чи видалити актив</span>
+            <span className="sm:hidden">{t("Свайпни рядок вліво (або торкнись його), щоб змінити чи видалити")}</span>
+            <span className="hidden sm:inline">{t("Натисни ⋮, щоб змінити чи видалити актив")}</span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
@@ -99,21 +100,21 @@ export function GenericAssetsPanel({ genericAssets, goals, fx, fxStatus, onRefre
             disabled={fxStatus.loading}
             className="bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 px-2.5 py-1 rounded-lg font-bold transition disabled:opacity-60"
           >
-            🔄 Оновити курси
+            {t("🔄 Оновити курси")}
           </button>
         </div>
       </div>
 
       {staleWarning && (
         <div className="text-[11px] text-amber-300 bg-amber-950/40 border border-amber-800/60 rounded-lg px-3 py-2">
-          ⚠️ Не вдалося оновити курси.{" "}
-          {fx ? `Використано збережені курси (останнє оновлення: ${fx.fetchedAt.slice(0, 10)}).` : "Збережених курсів немає — вартість у $ для іноземних валют недоступна."}
+          {t("⚠️ Не вдалося оновити курси.")}{" "}
+          {fx ? t("Використано збережені курси (останнє оновлення: {date}).", { date: fx.fetchedAt.slice(0, 10) }) : t("Збережених курсів немає — вартість у $ для іноземних валют недоступна.")}
         </div>
       )}
 
       {/* Mobile: dense list */}
       <div className="sm:hidden">
-        {genericAssets.length === 0 && <div className="py-4 text-center text-slate-500 text-xs">Ще немає інших активів</div>}
+        {genericAssets.length === 0 && <div className="py-4 text-center text-slate-500 text-xs">{t("Ще немає інших активів")}</div>}
         {genericAssets.map((asset) => (
           <div key={asset.id} className="border-b border-slate-800/60">
             <SwipeRow onEdit={() => setSheet(asset.id)} onDelete={() => setConfirming(asset.id)} className="py-2.5 flex items-center">
@@ -137,11 +138,11 @@ export function GenericAssetsPanel({ genericAssets, goals, fx, fxStatus, onRefre
       <table className="hidden sm:table w-full text-left border-collapse text-sm">
         <thead>
           <tr className="border-b border-slate-800 text-[11px] text-slate-400 uppercase">
-            <th className="pb-2.5 pr-2">Назва</th>
-            <th className="pb-2.5 px-2">Валюта</th>
-            <th className="pb-2.5 px-2">Сума</th>
-            <th className="pb-2.5 px-2">Ціль</th>
-            <th className="pb-2.5 px-2 text-right">Вартість ($)</th>
+            <th className="pb-2.5 pr-2">{t("Назва")}</th>
+            <th className="pb-2.5 px-2">{t("Валюта")}</th>
+            <th className="pb-2.5 px-2">{t("Сума")}</th>
+            <th className="pb-2.5 px-2">{t("Ціль")}</th>
+            <th className="pb-2.5 px-2 text-right">{t("Вартість ($)")}</th>
             <th className="pb-2.5 pl-2" />
           </tr>
         </thead>
@@ -149,7 +150,7 @@ export function GenericAssetsPanel({ genericAssets, goals, fx, fxStatus, onRefre
           {genericAssets.length === 0 && (
             <tr>
               <td colSpan={6} className="py-4 text-center text-slate-500 text-xs">
-                Ще немає інших активів
+                {t("Ще немає інших активів")}
               </td>
             </tr>
           )}
@@ -176,11 +177,11 @@ export function GenericAssetsPanel({ genericAssets, goals, fx, fxStatus, onRefre
       </table>
 
       <AddButton onClick={() => setSheet("add")} className="text-sky-300 hover:border-sky-500">
-        ＋ Додати актив
+        {t("＋ Додати актив")}
       </AddButton>
 
       {sheet && (
-        <Sheet title={current ? `✏️ ${current.name}` : "➕ Новий актив"} onClose={close}>
+        <Sheet title={current ? `✏️ ${current.name}` : t("➕ Новий актив")} onClose={close}>
           {current ? (
             <AssetForm
               key={current.id}
@@ -233,21 +234,21 @@ function Fields({ goals, values, onName, onCurrency, onAmount, onGoal }: {
   return (
     <>
       <label className="block">
-        <span className={formLabel}>Назва</span>
-        <input type="text" placeholder="напр. Готівка в банку" value={values.name} onChange={(e) => onName(e.target.value)} className={formInput} />
+        <span className={formLabel}>{t("Назва")}</span>
+        <input type="text" placeholder={t("напр. Готівка в банку")} value={values.name} onChange={(e) => onName(e.target.value)} className={formInput} />
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label>
-          <span className={formLabel}>Валюта</span>
+          <span className={formLabel}>{t("Валюта")}</span>
           <Select value={values.currency} onChange={(v) => isCurrency(v) && onCurrency(v)} options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
         </label>
         <label>
-          <span className={formLabel}>Сума</span>
+          <span className={formLabel}>{t("Сума")}</span>
           <input type="number" step="0.01" min="0" value={values.amount} onChange={(e) => onAmount(e.target.value)} className={formInput} />
         </label>
       </div>
       <label className="block">
-        <span className={formLabel}>Ціль</span>
+        <span className={formLabel}>{t("Ціль")}</span>
         <Select value={values.goalId} onChange={onGoal} options={goals.map((g) => ({ value: g.id, label: g.name }))} />
       </label>
     </>
@@ -274,10 +275,10 @@ function AssetForm({ initial, goals, onSubmit, onCancel, onDelete }: { initial: 
 }
 
 function FxSummary({ fx }: { fx: FxCache | null }) {
-  if (!fx) return <span>Курси: не завантажено</span>;
+  if (!fx) return <span>{t("Курси: не завантажено")}</span>;
   return (
-    <span title="Курс — одиниць валюти за 1 USD">
-      Курси (за $1):{" "}
+    <span title={t("Курс — одиниць валюти за 1 USD")}>
+      {t("Курси (за $1):")}{" "}
       {FOREIGN_CURRENCIES.map((c) => {
         const r = fx.rates[c];
         return r ? `${c} ${+r.rate.toFixed(4)} (${r.date})` : `${c} —`;

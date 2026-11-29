@@ -1,3 +1,4 @@
+import { getLang } from "../i18n";
 import { FOREIGN_CURRENCIES, isCurrency, type FxCache, type FxRates } from "./currency";
 import { FIRE_GOAL_ID, createFireGoal } from "./goals";
 import type { Asset, AppState, Deposit, DepositItem, GenericAsset, Goal, Transaction } from "./types";
@@ -27,6 +28,21 @@ export const BILL_LEVELS: BillLevel[] = [
   { id: 5, name: "Доставки, заклади та дозвілля", icon: "🍕", baseCost: 200 },
   { id: 6, name: "Подорожі, оновлення речей та резерв", icon: "✈️", baseCost: 200 },
 ];
+
+const BILL_NAMES_EN: Record<number, string> = {
+  1: "Phone, internet and subscriptions",
+  2: "Utilities",
+  3: "Gym and personal care",
+  4: "Basic groceries",
+  5: "Delivery, eating out and leisure",
+  6: "Travel, replacing things and a reserve",
+};
+
+// Назва рахунку мовою інтерфейсу
+export function billName(id: number, fallback = ""): string {
+  const uk = BILL_LEVELS.find((b) => b.id === id)?.name ?? fallback;
+  return getLang() === "en" ? (BILL_NAMES_EN[id] ?? uk) : uk;
+}
 
 export const DEFAULT_BILL_LEVEL_ORDER: number[] = BILL_LEVELS.map((bill) => bill.id);
 

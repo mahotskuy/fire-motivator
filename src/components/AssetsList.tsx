@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Asset, Goal } from "../domain/types";
 import { findCatalogItem } from "../services/catalog";
 import { AddButton, DeleteConfirm, FormActions, KebabMenu, Sheet, SwipeHint, SwipeRow, Select, formInput as input, formLabel as label } from "./rowKit";
+import { t } from "../i18n";
 
 interface Props {
   assets: Asset[];
@@ -36,8 +37,8 @@ export function AssetsList({ assets, goals, onSave, onRemove, renderAddForm }: P
       {/* Mobile: dense list */}
       <div className="sm:hidden">
         <div className="flex justify-between text-[10px] uppercase text-slate-500 pb-1.5 border-b border-slate-800">
-          <span>Тікер</span>
-          <span>Вартість · частка</span>
+          <span>{t("Тікер")}</span>
+          <span>{t("Вартість · частка")}</span>
         </div>
         {assets.map((a) => (
           <div key={a.ticker} className="border-b border-slate-800/60">
@@ -46,7 +47,7 @@ export function AssetsList({ assets, goals, onSave, onRemove, renderAddForm }: P
           </div>
         ))}
         <div className="flex justify-between py-2.5 text-xs">
-          <span className="text-slate-400">Разом</span>
+          <span className="text-slate-400">{t("Разом")}</span>
           <span className="font-extrabold text-white">{usd(total)}</span>
         </div>
       </div>
@@ -55,11 +56,11 @@ export function AssetsList({ assets, goals, onSave, onRemove, renderAddForm }: P
       <table className="hidden sm:table w-full text-left border-collapse text-sm">
         <thead>
           <tr className="border-b border-slate-800 text-[11px] text-slate-400 uppercase">
-            <th className="pb-2.5 pr-2">Інструмент</th>
-            <th className="pb-2.5 px-2">Позиція (Shares)</th>
-            <th className="pb-2.5 px-2">Поточна ціна акції ($)</th>
-            <th className="pb-2.5 px-2">Ціль</th>
-            <th className="pb-2.5 px-2 text-right">Вартість позиції ($)</th>
+            <th className="pb-2.5 pr-2">{t("Інструмент")}</th>
+            <th className="pb-2.5 px-2">{t("Позиція (Shares)")}</th>
+            <th className="pb-2.5 px-2">{t("Поточна ціна акції ($)")}</th>
+            <th className="pb-2.5 px-2">{t("Ціль")}</th>
+            <th className="pb-2.5 px-2 text-right">{t("Вартість позиції ($)")}</th>
             <th className="pb-2.5 pl-2" />
           </tr>
         </thead>
@@ -70,10 +71,10 @@ export function AssetsList({ assets, goals, onSave, onRemove, renderAddForm }: P
         </tbody>
       </table>
 
-      <AddButton onClick={() => setSheet("add")}>＋ Додати позицію</AddButton>
+      <AddButton onClick={() => setSheet("add")}>{t("＋ Додати позицію")}</AddButton>
 
       {sheet && (
-        <Sheet title={current ? `✏️ ${current.ticker}` : "➕ Нова позиція"} onClose={close}>
+        <Sheet title={current ? `✏️ ${current.ticker}` : t("➕ Нова позиція")} onClose={close}>
           {current ? <EditForm asset={current} goals={goals} onSave={onSave} onRemove={onRemove} onClose={close} /> : renderAddForm(close)}
         </Sheet>
       )}
@@ -96,7 +97,7 @@ function MobileRow({ asset, goals, pct, edit, askDelete }: { asset: Asset; goals
       <span className="flex-1 flex items-center justify-between min-w-0">
         <span>
           <span className="flex items-center gap-1.5"><span className="font-extrabold text-white">{asset.ticker}</span><Exchange ticker={asset.ticker} /></span>
-          <span className="block text-[10px] text-slate-500">{asset.shares} шт × ${asset.marketPrice} · {goalName(goals, asset.goalId)}</span>
+          <span className="block text-[10px] text-slate-500">{t("{n} шт", { n: asset.shares })} × ${asset.marketPrice} · {goalName(goals, asset.goalId)}</span>
         </span>
         <span className="text-right">
           <span className="font-bold text-white text-sm">{usd(valueOf(asset))}</span>
@@ -142,13 +143,13 @@ function EditForm({ asset, goals, onSave, onRemove, onClose }: { asset: Asset; g
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2">
         <label><span className={label}>Shares</span><input type="number" step="0.01" min="0" value={shares} onChange={(e) => setShares(e.target.value)} className={`${input} text-white font-semibold`} /></label>
-        <label><span className={label}>Ціна ($)</span><input type="number" step="0.01" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className={`${input} text-emerald-400 font-bold`} /></label>
+        <label><span className={label}>{t("Ціна ($)")}</span><input type="number" step="0.01" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className={`${input} text-emerald-400 font-bold`} /></label>
       </div>
       <label className="block">
-        <span className={label}>Ціль</span>
+        <span className={label}>{t("Ціль")}</span>
         <Select value={goalId} onChange={setGoalId} options={goals.map((g) => ({ value: g.id, label: g.name }))} />
       </label>
-      <div className="text-xs text-slate-400">Вартість: <span className="text-white font-bold">{usd(valid ? s * p : 0)}</span></div>
+      <div className="text-xs text-slate-400">{t("Вартість:")} <span className="text-white font-bold">{usd(valid ? s * p : 0)}</span></div>
       <FormActions saveDisabled={!valid} onSave={() => { onSave(asset.ticker, s, p, goalId); onClose(); }} onCancel={onClose} onDelete={() => { onRemove(asset.ticker); onClose(); }} />
     </div>
   );

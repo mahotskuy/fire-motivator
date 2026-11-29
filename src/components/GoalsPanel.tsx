@@ -5,6 +5,7 @@ import { canDeleteGoal, canEditGoal } from "../domain/goals";
 import type { Asset, GenericAsset, Goal, Transaction } from "../domain/types";
 import { AddButton, DeleteConfirm, FormActions, KebabMenu, Sheet, SwipeRow, formInput, formLabel, useIsMobile } from "./rowKit";
 import type { Notify } from "./Toasts";
+import { t } from "../i18n";
 
 interface Props {
   goals: Goal[];
@@ -41,11 +42,11 @@ export function GoalsPanel({
     const targetAmount = Number(v.amount);
     const newName = v.name.trim();
     if (!newName || !(targetAmount > 0)) {
-      notify("⚠️ Введи назву цілі та цільову суму!", "amber");
+      notify(t("⚠️ Введи назву цілі та цільову суму!"), "amber");
       return;
     }
     if (nameTaken(newName, goal.id)) {
-      notify("⚠️ Ціль з такою назвою вже існує!", "amber");
+      notify(t("⚠️ Ціль з такою назвою вже існує!"), "amber");
       return;
     }
     const targetDate = v.date || "2027-12-31";
@@ -53,7 +54,7 @@ export function GoalsPanel({
     if (newName !== goal.name) {
       onTransactionsChange((list) => list.map((t) => (t.goalId === goal.id ? { ...t, goalName: newName } : t)));
     }
-    notify(`✏️ Ціль "${newName}" оновлено!`, "indigo");
+    notify(t("✏️ Ціль \"{name}\" оновлено!", { name: newName }), "indigo");
     close();
   };
 
@@ -61,15 +62,15 @@ export function GoalsPanel({
     const targetAmount = Number(v.amount);
     const newName = v.name.trim();
     if (!newName || !(targetAmount > 0)) {
-      notify("⚠️ Введи назву цілі та цільову суму!", "amber");
+      notify(t("⚠️ Введи назву цілі та цільову суму!"), "amber");
       return;
     }
     if (nameTaken(newName)) {
-      notify("⚠️ Ціль з такою назвою вже існує!", "amber");
+      notify(t("⚠️ Ціль з такою назвою вже існує!"), "amber");
       return;
     }
     onGoalsChange((list) => [...list, { id: newId("goal"), name: newName, targetAmount, targetDate: v.date || "2027-12-31" }]);
-    notify(`🎯 Ціль "${newName}" додано та збережено!`, "indigo");
+    notify(t("🎯 Ціль \"{name}\" додано та збережено!", { name: newName }), "indigo");
     close();
   };
 
@@ -79,8 +80,8 @@ export function GoalsPanel({
     if (!check.ok) {
       notify(
         check.reason === "builtin"
-          ? "⚠️ Ціль FIRE вбудована і не видаляється!"
-          : `⚠️ До цілі "${goal.name}" прив'язано активів: ${check.count}. Спочатку перепризначте або видаліть їх!`,
+          ? t("⚠️ Ціль FIRE вбудована і не видаляється!")
+          : t("⚠️ До цілі \"{name}\" прив'язано активів: {count}. Спочатку перепризначте або видаліть їх!", { name: goal.name, count: check.count }),
         "amber",
       );
       return;
@@ -90,7 +91,7 @@ export function GoalsPanel({
 
   const dropGoal = (goal: Goal) => {
     onGoalsChange((list) => list.filter((g) => g.id !== goal.id));
-    notify(`🗑️ Ціль "${goal.name}" видалено!`, "amber");
+    notify(t("🗑️ Ціль \"{name}\" видалено!", { name: goal.name }), "amber");
     setConfirming(null);
   };
 
@@ -99,15 +100,15 @@ export function GoalsPanel({
       <div>
         <div className="flex justify-between items-center mb-1">
           <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-            <span>🎯</span> Фінансові цілі (<code className="text-xs text-indigo-400">Goals</code>)
+            <span>🎯</span> {t("Фінансові цілі")} (<code className="text-xs text-indigo-400">Goals</code>)
           </h2>
         </div>
         <p className="text-xs text-slate-400 mb-1">
-          Прогрес цілі = сума вартості активів, прив'язаних до неї (акції та інші активи). Транзакції — лише історія й на суми не впливають.
+          {t("Прогрес цілі = сума вартості активів, прив'язаних до неї (акції та інші активи). Транзакції — лише історія й на суми не впливають.")}
         </p>
         <p className="text-xs text-slate-500 mb-4">
-          <span className="sm:hidden">Свайпни картку вліво (або торкнись її), щоб змінити чи видалити ціль</span>
-          <span className="hidden sm:inline">Натисни ⋮, щоб змінити чи видалити ціль</span>
+          <span className="sm:hidden">{t("Свайпни картку вліво (або торкнись її), щоб змінити чи видалити ціль")}</span>
+          <span className="hidden sm:inline">{t("Натисни ⋮, щоб змінити чи видалити ціль")}</span>
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -123,7 +124,7 @@ export function GoalsPanel({
                     <span className="font-bold text-sm text-white">{g.name}</span>
                     <div className="flex items-center gap-1.5">
                       <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded">
-                        {g.builtIn ? "вбудована" : `до ${g.targetDate}`}
+                        {g.builtIn ? t("вбудована") : t("до {date}", { date: g.targetDate })}
                       </span>
                       {editable && (
                         <span className="hidden sm:inline-block -my-1.5 -mr-1.5">
@@ -134,7 +135,7 @@ export function GoalsPanel({
                   </div>
                   <div className="text-lg font-extrabold text-indigo-400 my-1.5">
                     {saved === null ? (
-                      <span className="text-amber-400" title="Курс недоступний">—</span>
+                      <span className="text-amber-400" title={t("Курс недоступний")}>—</span>
                     ) : (
                       `$${Math.round(saved).toLocaleString("en-US")}`
                     )}{" "}
@@ -147,12 +148,12 @@ export function GoalsPanel({
                   </div>
                 </div>
                 {g.builtIn ? (
-                  <div className="text-[11px] text-slate-400 pt-2 border-t border-slate-800/80">Ціль береться з налаштувань пасивного доходу</div>
+                  <div className="text-[11px] text-slate-400 pt-2 border-t border-slate-800/80">{t("Ціль береться з налаштувань пасивного доходу")}</div>
                 ) : (
                   <div className="flex justify-between items-center text-[11px] text-slate-400 pt-2 border-t border-slate-800/80">
-                    <span>Залишилось: {p.monthsRem} міс.</span>
+                    <span>{t("Залишилось: {n} міс.", { n: p.monthsRem })}</span>
                     <span className={`font-semibold ${p.monthlyNeed > 0 ? "text-slate-200" : "text-emerald-400"}`}>
-                      {saved === null ? "—" : p.monthlyNeed > 0 ? `План: $${p.monthlyNeed}/міс` : "Ціль закрита ✅"}
+                      {saved === null ? "—" : p.monthlyNeed > 0 ? t("План: ${amount}/міс", { amount: p.monthlyNeed }) : t("Ціль закрита ✅")}
                     </span>
                   </div>
                 )}
@@ -175,11 +176,11 @@ export function GoalsPanel({
       </div>
 
       <AddButton onClick={() => setSheet("add")} className="text-indigo-300 hover:border-indigo-500">
-        ＋ Додати ціль
+        {t("＋ Додати ціль")}
       </AddButton>
 
       {sheet && (
-        <Sheet title={current ? `✏️ ${current.name}` : "➕ Нова ціль"} onClose={close}>
+        <Sheet title={current ? `✏️ ${current.name}` : t("➕ Нова ціль")} onClose={close}>
           {current ? (
             <GoalForm
               key={current.id}
@@ -211,16 +212,16 @@ function GoalForm({ initial, onSubmit, onCancel, onDelete }: { initial: GoalValu
   return (
     <div className="space-y-2">
       <label className="block">
-        <span className={formLabel}>Назва</span>
-        <input type="text" placeholder="напр. 🚗 Авто" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} className={formInput} />
+        <span className={formLabel}>{t("Назва")}</span>
+        <input type="text" placeholder={t("напр. 🚗 Авто")} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} className={formInput} />
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label>
-          <span className={formLabel}>Сума цілі ($)</span>
+          <span className={formLabel}>{t("Сума цілі ($)")}</span>
           <input type="number" step="50" value={v.amount} onChange={(e) => setV({ ...v, amount: e.target.value })} className={formInput} />
         </label>
         <label>
-          <span className={formLabel}>Дата</span>
+          <span className={formLabel}>{t("Дата")}</span>
           <input type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} className={formInput} />
         </label>
       </div>

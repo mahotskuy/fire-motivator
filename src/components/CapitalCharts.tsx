@@ -9,6 +9,7 @@ import { signedUsd, usd } from "../domain/format";
 import type { Asset, Snapshot } from "../domain/types";
 import type { Wealth } from "../domain/wealth";
 import { TimeChart } from "./TimeChart";
+import { t, tk } from "../i18n";
 
 // Категоріальна палітра для темної поверхні, перевірена на CVD; порядок фіксований
 const PALETTE = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#0ca30c", "#9085e9", "#e66767"];
@@ -18,18 +19,18 @@ const PLAN = PALETTE[2];
 const MAX_SLICES = 6;
 
 const PERIODS: { id: CapitalPeriod; label: string }[] = [
-  { id: "3m", label: "3М" },
-  { id: "6m", label: "6М" },
-  { id: "1y", label: "1Р" },
-  { id: "all", label: "Все" },
+  { id: "3m", label: tk("3М") },
+  { id: "6m", label: tk("6М") },
+  { id: "1y", label: tk("1Р") },
+  { id: "all", label: tk("Все") },
 ];
 const SCALES: { id: ScaleMode; label: string }[] = [
-  { id: "auto", label: "Наближено" },
-  { id: "zero", label: "Від $0" },
+  { id: "auto", label: tk("Наближено") },
+  { id: "zero", label: tk("Від $0") },
 ];
 const SCOPES: { id: CapitalScope; label: string }[] = [
-  { id: "wealth", label: "Усі статки" },
-  { id: "stocks", label: "Лише акції" },
+  { id: "wealth", label: tk("Усі статки") },
+  { id: "stocks", label: tk("Лише акції") },
 ];
 
 function Segmented<T extends string>({ options, value, onChange, label }: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) {
@@ -43,7 +44,7 @@ function Segmented<T extends string>({ options, value, onChange, label }: { opti
           onClick={() => onChange(o.id)}
           className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${value === o.id ? "bg-slate-700 text-white" : "text-slate-400 hover:text-slate-200"}`}
         >
-          {o.label}
+          {t(o.label)}
         </button>
       ))}
     </div>
@@ -112,77 +113,77 @@ export function CapitalCharts({ snapshots, wealth, assets, rules, onOpenSnapshot
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Фільтри графіків">
-        <span className="text-[11px] uppercase tracking-wider text-slate-500 font-bold">Період</span>
-        <Segmented label="Період" options={PERIODS} value={period} onChange={setPeriod} />
-        <span className="text-[11px] uppercase tracking-wider text-slate-500 font-bold sm:ml-3">Шкала</span>
-        <Segmented label="Шкала" options={SCALES} value={scale} onChange={setScale} />
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("Фільтри графіків")}>
+        <span className="text-[11px] uppercase tracking-wider text-slate-500 font-bold">{t("Період")}</span>
+        <Segmented label={t("Період")} options={PERIODS} value={period} onChange={setPeriod} />
+        <span className="text-[11px] uppercase tracking-wider text-slate-500 font-bold sm:ml-3">{t("Шкала")}</span>
+        <Segmented label={t("Шкала")} options={SCALES} value={scale} onChange={setScale} />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <Card
-          title="📈 Капітал: своє + ринок"
+          title={t("📈 Капітал: своє + ринок")}
           subtitle={
             <>
-              <span style={{ color: INVESTED }}>■</span> вкладено своїх, <span style={{ color: CAPITAL }}>■</span> що додав ринок; верхній край — капітал
-              {scope === "wealth" ? ". Інші активи враховано за номіналом" : ""}.
+              <span style={{ color: INVESTED }}>■</span> {t("вкладено своїх,")} <span style={{ color: CAPITAL }}>■</span> {t("що додав ринок; верхній край — капітал")}
+              {scope === "wealth" ? t(". Інші активи враховано за номіналом") : ""}.
             </>
           }
-          actions={<Segmented label="Активи" options={SCOPES} value={scope} onChange={setScope} />}
+          actions={<Segmented label={t("Активи")} options={SCOPES} value={scope} onChange={setScope} />}
         >
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            <Stat label="Капітал" value={cLast ? money(cLast.capital) : "—"} />
-            <Stat label="Вкладено своїх" value={cLast ? money(cLast.invested) : "—"} />
-            <Stat label="Приріст ринку" value={cLast ? delta(gain) : "—"} tone={cLast ? tone(gain) : undefined} />
+            <Stat label={t("Капітал")} value={cLast ? money(cLast.capital) : "—"} />
+            <Stat label={t("Вкладено своїх")} value={cLast ? money(cLast.invested) : "—"} />
+            <Stat label={t("Приріст ринку")} value={cLast ? delta(gain) : "—"} tone={cLast ? tone(gain) : undefined} />
           </div>
           {capital.length === 0 ? (
             <Empty>
-              {scope === "wealth" && wealth.combinedWealth === null ? "Немає курсу валют для інших активів — спробуй «Лише акції»." : "У цьому періоді немає даних."}
+              {scope === "wealth" && wealth.combinedWealth === null ? t("Немає курсу валют для інших активів — спробуй «Лише акції».") : t("У цьому періоді немає даних.")}
             </Empty>
           ) : (
             <TimeChart
               points={capital}
               scale={scale}
-              ariaLabel="Капітал і вкладені кошти за періодом"
+              ariaLabel={t("Капітал і вкладені кошти за періодом")}
               series={[
-                { key: "capital", label: "Капітал", short: "Капітал", color: CAPITAL },
-                { key: "invested", label: "Вкладено", short: "Своє", color: INVESTED },
+                { key: "capital", label: t("Капітал"), short: t("Капітал"), color: CAPITAL },
+                { key: "invested", label: t("Вкладено"), short: t("Своє"), color: INVESTED },
               ]}
               fills={[
                 { from: "base", to: "invested", color: INVESTED, opacity: 0.25 },
                 { from: "invested", to: "capital", color: CAPITAL, opacity: 0.45 },
               ]}
-              footer={(p) => ({ label: "Приріст ринку", value: p.capital - p.invested })}
+              footer={(p) => ({ label: t("Приріст ринку"), value: p.capital - p.invested })}
             />
           )}
         </Card>
 
         <Card
-          title="🎯 FIRE-капітал проти плану"
-          subtitle={`Суцільна — твій FIRE-капітал, пунктир — де план каже бути ($${usd(rules.mandatoryMonthlySave)}/міс під ${(rules.totalAnnualReturn * 100).toFixed(1)}%).`}
+          title={t("🎯 FIRE-капітал проти плану")}
+          subtitle={t("Суцільна — твій FIRE-капітал, пунктир — де план каже бути (${save}/міс під {rate}%).", { save: usd(rules.mandatoryMonthlySave), rate: (rules.totalAnnualReturn * 100).toFixed(1) })}
         >
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            <Stat label="FIRE-капітал" value={pLast ? money(pLast.capital) : "—"} />
-            <Stat label="План на сьогодні" value={pLast ? money(pLast.plan) : "—"} />
+            <Stat label={t("FIRE-капітал")} value={pLast ? money(pLast.capital) : "—"} />
+            <Stat label={t("План на сьогодні")} value={pLast ? money(pLast.plan) : "—"} />
             <Stat
-              label={!pLast || pLast.capital >= pLast.plan ? "Випереджаєш" : "Відстаєш"}
+              label={!pLast || pLast.capital >= pLast.plan ? t("Випереджаєш") : t("Відстаєш")}
               value={pLast ? delta(pLast.capital - pLast.plan) : "—"}
               tone={pLast ? tone(pLast.capital - pLast.plan) : undefined}
             />
           </div>
           {plan.length === 0 ? (
-            <Empty>Немає даних FIRE для цього періоду (потрібен курс валют або повні знімки).</Empty>
+            <Empty>{t("Немає даних FIRE для цього періоду (потрібен курс валют або повні знімки).")}</Empty>
           ) : (
             <TimeChart
               points={plan}
               scale={scale}
-              ariaLabel="FIRE-капітал проти плану"
+              ariaLabel={t("FIRE-капітал проти плану")}
               series={[
-                { key: "capital", label: "FIRE-капітал", short: "Капітал", color: CAPITAL },
-                { key: "plan", label: "План", short: "План", color: PLAN, dash: true },
+                { key: "capital", label: t("FIRE-капітал"), short: t("Капітал"), color: CAPITAL },
+                { key: "plan", label: t("План"), short: t("План"), color: PLAN, dash: true },
               ]}
               fills={[{ from: "base", to: "capital", color: CAPITAL, opacity: 0.12 }]}
-              footer={(p) => ({ label: "Від плану", value: p.capital - p.plan })}
+              footer={(p) => ({ label: t("Від плану"), value: p.capital - p.plan })}
             />
           )}
         </Card>
@@ -190,9 +191,9 @@ export function CapitalCharts({ snapshots, wealth, assets, rules, onOpenSnapshot
 
       {fewPoints && (
         <p className="text-[11px] text-slate-400">
-          Точок поки мало: кожен знімок статків додає точку на графіки.{" "}
+          {t("Точок поки мало: кожен знімок статків додає точку на графіки.")}{" "}
           <button type="button" onClick={onOpenSnapshots} className="underline text-sky-300 hover:text-sky-200">
-            Зробити знімок
+            {t("Зробити знімок")}
           </button>
         </p>
       )}
@@ -209,15 +210,15 @@ function EtfAllocation({ slices }: { slices: ReturnType<typeof getEtfAllocation>
   const rows = [
     ...shown.map((s, i) => ({ name: s.ticker, value: s.value, share: s.share, color: PALETTE[i] })),
     ...(rest.length
-      ? [{ name: `Інші (${rest.length})`, value: rest.reduce((a, s) => a + s.value, 0), share: rest.reduce((a, s) => a + s.share, 0), color: "#64748b" }]
+      ? [{ name: t("Інші ({n})", { n: rest.length }), value: rest.reduce((a, s) => a + s.value, 0), share: rest.reduce((a, s) => a + s.share, 0), color: "#64748b" }]
       : []),
   ];
   const total = slices.reduce((a, s) => a + s.value, 0);
 
   return (
-    <Card title="🧩 Розподіл ETF" subtitle={`Частки позицій за ринковою вартістю · разом ${money(total)}`}>
+    <Card title={t("🧩 Розподіл ETF")} subtitle={t("Частки позицій за ринковою вартістю · разом {total}", { total: money(total) })}>
       {rows.length === 0 ? (
-        <Empty>Ще немає позицій в акціях.</Empty>
+        <Empty>{t("Ще немає позицій в акціях.")}</Empty>
       ) : (
         <>
           <div className="flex gap-0.5 h-8 rounded-lg overflow-hidden" role="img" aria-label={rows.map((r) => `${r.name} ${Math.round(r.share * 100)}%`).join(", ")}>

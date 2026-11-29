@@ -14,7 +14,11 @@ After merging, do this once in the [Firebase console](https://console.firebase.g
 2. Authentication → Settings → Authorized domains: check that `mahotskuy.github.io` is listed (it already is if your own sign-in works).
 3. Optional: Authentication → Settings → User actions / quotas, and Google Cloud billing alerts, if you expect many users. The free Spark plan covers 50k reads and 20k writes per day.
 
-Then share the link `https://mahotskuy.github.io/fire-motivator/`. Users can back up their data with Export JSON in the Analytics tab. Backlog: [docs/BACKLOG.md](docs/BACKLOG.md).
+Then share the link `https://mahotskuy.github.io/fire-motivator/`. Users can back up their data with Export JSON in the Analytics tab.
+
+## Languages
+
+The UI is in Ukrainian and English (UA / EN switch in the header and on the sign-in screen; the choice is kept in the browser, the first visit follows the browser language). Strings are written in Ukrainian in the code as `t("...")`, and `src/i18n/en.ts` maps each one to English. `npm test` fails if a string has no English entry or the `{placeholders}` differ, so add the translation together with any new text. Backlog: [docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## Commands
 
@@ -47,6 +51,7 @@ Tests for the Worker run with `npm test`.
 ## Layout
 
 - `src/domain` – pure types, defaults and calculations (tested)
+- `src/i18n` – `t()` translation helper and the English dictionary
 - `src/storage` – persistence interface and adapters
 - `src/services` – ETF catalog and live quotes
 - `src/hooks/useFireState.ts` – app state with debounced autosave

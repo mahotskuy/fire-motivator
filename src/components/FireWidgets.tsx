@@ -3,6 +3,7 @@ import type { FireProgress, FireRules, PortfolioTotals } from "../domain/calc";
 import { formatDaysAndHours, getBillCoverage, getTimeBuyer } from "../domain/calc";
 import { usd } from "../domain/format";
 import { useDragReorder } from "./dragReorder";
+import { locale, t } from "../i18n";
 
 interface Props {
   rules: FireRules;
@@ -26,7 +27,7 @@ function FireGoalWidget({ rules, progress }: Pick<Props, "rules" | "progress">) 
     <div className="lg:col-span-4 bg-slate-900 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between shadow-lg">
       <div>
         <div className="flex justify-between items-center text-xs text-slate-400 mb-1">
-          <span className="font-medium">🎯 Головна ціль FIRE (${usd(rules.targetFireCapital)})</span>
+          <span className="font-medium">{t("🎯 Головна ціль FIRE (${amount})", { amount: usd(rules.targetFireCapital) })}</span>
           <span className="text-emerald-400 font-bold bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded-full">
             {progress.firePct.toFixed(2)}%
           </span>
@@ -34,7 +35,7 @@ function FireGoalWidget({ rules, progress }: Pick<Props, "rules" | "progress">) 
         <div className="flex items-baseline gap-2 my-2">
           <span className="text-3xl font-extrabold text-white">${progress.monthlyDividends.toFixed(1)}</span>
           <span className="text-xs text-slate-400">
-            / ${rules.targetMonthlyPassive} міс (див. {+(rules.divDecimal * 100).toFixed(2)}%)
+            {t("/ ${target} міс (див. {pct}%)", { target: rules.targetMonthlyPassive, pct: +(rules.divDecimal * 100).toFixed(2) })}
           </span>
         </div>
         <div className="w-full bg-slate-800 h-3 rounded-full overflow-hidden p-0.5">
@@ -45,14 +46,14 @@ function FireGoalWidget({ rules, progress }: Pick<Props, "rules" | "progress">) 
         </div>
       </div>
       <div className="mt-4 pt-3 border-t border-slate-800/80 space-y-1.5 text-xs">
-        <Row label="⏳ Куплено свободи (Runway):" valueClass="font-bold text-amber-400">
-          {progress.runwayMonths.toFixed(1)} міс. ({progress.runwayDays} дн.)
+        <Row label={t("⏳ Куплено свободи (Runway):")} valueClass="font-bold text-amber-400">
+          {t("{months} міс. ({days} дн.)", { months: progress.runwayMonths.toFixed(1), days: progress.runwayDays })}
         </Row>
-        <Row label="Залишилось до цілі:" valueClass="font-semibold text-slate-200">
+        <Row label={t("Залишилось до цілі:")} valueClass="font-semibold text-slate-200">
           ${usd(progress.remainingCapital)}
         </Row>
-        <Row label="Час до фінансової свободи:" valueClass="font-bold text-emerald-400">
-          {progress.yearsLeft} р. {progress.remMonths} міс. (у {progress.retireAge.toFixed(1)} р.)
+        <Row label={t("Час до фінансової свободи:")} valueClass="font-bold text-emerald-400">
+          {t("{years} р. {months} міс. (у {age} р.)", { years: progress.yearsLeft, months: progress.remMonths, age: progress.retireAge.toFixed(1) })}
         </Row>
       </div>
     </div>
@@ -64,17 +65,17 @@ function CrossoverWidget({ rules, progress }: Pick<Props, "rules" | "progress">)
     <div className="lg:col-span-4 bg-slate-900 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between shadow-lg">
       <div>
         <div className="flex justify-between items-center text-xs text-slate-400 mb-1">
-          <span className="font-medium">❄️ Точка перелому (${usd(rules.crossoverCapital)})</span>
+          <span className="font-medium">{t("❄️ Точка перелому (${amount})", { amount: usd(rules.crossoverCapital) })}</span>
           <span className="text-sky-400 font-bold bg-sky-950/60 border border-sky-800/60 px-2 py-0.5 rounded-full">
             {progress.crossoverPct.toFixed(1)}%
           </span>
         </div>
-        <p className="text-xs text-slate-400 mb-3">Коли портфель сам генерує &gt; ${rules.mandatoryMonthlySave}/міс</p>
+        <p className="text-xs text-slate-400 mb-3">{t("Коли портфель сам генерує > ${save}/міс", { save: rules.mandatoryMonthlySave })}</p>
         <div className="space-y-3 text-xs">
           <div>
             <div className="flex justify-between mb-1">
-              <span className="text-slate-300">Твій щомісячний внесок із ЗП:</span>
-              <span className="font-bold text-white">${rules.mandatoryMonthlySave} / міс</span>
+              <span className="text-slate-300">{t("Твій щомісячний внесок із ЗП:")}</span>
+              <span className="font-bold text-white">{t("${amount} / міс", { amount: rules.mandatoryMonthlySave })}</span>
             </div>
             <div className="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
               <div className="bg-indigo-500 h-full rounded-full" style={{ width: "100%" }} />
@@ -82,8 +83,8 @@ function CrossoverWidget({ rules, progress }: Pick<Props, "rules" | "progress">)
           </div>
           <div>
             <div className="flex justify-between mb-1">
-              <span className="text-slate-300">Робота твого капіталу зараз:</span>
-              <span className="font-bold text-sky-400">${progress.monthlyTotalGrowth.toFixed(0)} / міс</span>
+              <span className="text-slate-300">{t("Робота твого капіталу зараз:")}</span>
+              <span className="font-bold text-sky-400">{t("${amount} / міс", { amount: progress.monthlyTotalGrowth.toFixed(0) })}</span>
             </div>
             <div className="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
               <div
@@ -97,11 +98,11 @@ function CrossoverWidget({ rules, progress }: Pick<Props, "rules" | "progress">)
       <div className="mt-3 pt-2.5 border-t border-slate-800/80 text-[11px] text-slate-400">
         {progress.leftToCross > 0 ? (
           <>
-            🔥 До Точки перелому залишилось накопичити <b>${usd(progress.leftToCross)}</b>
+            {t("🔥 До Точки перелому залишилось накопичити")} <b>${usd(progress.leftToCross)}</b>
           </>
         ) : (
           <>
-            🎉 <b>Точку перелому пройдено!</b> Портфель генерує більше за твій внесок!
+            🎉 <b>{t("Точку перелому пройдено!")}</b> {t("Портфель генерує більше за твій внесок!")}
           </>
         )}
       </div>
@@ -110,9 +111,9 @@ function CrossoverWidget({ rules, progress }: Pick<Props, "rules" | "progress">)
 }
 
 function TimeBuyerWidget({ rules, totals, staticCapital }: Pick<Props, "rules" | "totals" | "staticCapital">) {
-  const [amountText, setAmountText] = useState("500");
+  const [amountText, setAmountText] = useState(() => String(rules.mandatoryMonthlySave));
   const simAmount = Math.max(0, Number(amountText) || 0);
-  const t = getTimeBuyer(rules, totals.totalMarketValue, simAmount, staticCapital);
+  const tb = getTimeBuyer(rules, totals.totalMarketValue, simAmount, staticCapital);
   const quick =
     "bg-slate-800 hover:bg-slate-700 text-[11px] px-2 py-1.5 rounded-lg font-semibold";
 
@@ -120,9 +121,9 @@ function TimeBuyerWidget({ rules, totals, staticCapital }: Pick<Props, "rules" |
     <div className="lg:col-span-4 bg-slate-900 border border-amber-500/30 p-5 rounded-2xl flex flex-col justify-between shadow-lg">
       <div>
         <div className="flex justify-between items-center text-xs mb-2">
-          <span className="font-bold text-amber-400">⏱️ Калькулятор купівлі часу на пенсії</span>
+          <span className="font-bold text-amber-400">{t("⏱️ Калькулятор купівлі часу на пенсії")}</span>
           <span className="text-[11px] text-slate-400">
-            ${t.costPerDay.toFixed(1)}/день • ${t.costPerHour.toFixed(2)}/год
+            {t("${day}/день • ${hour}/год", { day: tb.costPerDay.toFixed(1), hour: tb.costPerHour.toFixed(2) })}
           </span>
         </div>
 
@@ -138,40 +139,40 @@ function TimeBuyerWidget({ rules, totals, staticCapital }: Pick<Props, "rules" |
             />
           </div>
           <button type="button" onClick={() => setAmountText("100")} className={`${quick} text-slate-200`}>$100</button>
-          <button type="button" onClick={() => setAmountText("500")} className={`${quick} text-emerald-300 font-bold`}>$500 (ЗП)</button>
+          <button type="button" onClick={() => setAmountText(String(rules.mandatoryMonthlySave))} className={`${quick} text-emerald-300 font-bold`}>{t("${amount} (внесок)", { amount: rules.mandatoryMonthlySave })}</button>
           <button type="button" onClick={() => setAmountText("1000")} className={`${quick} text-slate-200`}>$1,000</button>
           <button
             type="button"
             onClick={() => setAmountText(String(Math.round(totals.totalMarketValue + staticCapital)))}
             className="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-[11px] px-2 py-1.5 rounded-lg text-amber-300 font-bold"
-            title="Підставити весь поточний портфель"
+            title={t("Підставити весь поточний портфель")}
           >
-            Весь портфель
+            {t("Весь портфель")}
           </button>
         </div>
 
         <div className="space-y-2 text-xs bg-slate-950/80 border border-slate-800 p-3 rounded-xl">
-          <Row label="♾️ Вічно щороку на пенсії:" valueClass="font-extrabold text-amber-400 text-right">
-            {formatDaysAndHours(t.perpetualDaysPerYear)} / рік
+          <Row label={t("♾️ Вічно щороку на пенсії:")} valueClass="font-extrabold text-amber-400 text-right">
+            {formatDaysAndHours(tb.perpetualDaysPerYear)} {t("/ рік")}
           </Row>
-          <Row label="🔋 Прямий запас (Runway):" valueClass="font-bold text-emerald-400 text-right">
-            {formatDaysAndHours(t.directDays)}
+          <Row label={t("🔋 Прямий запас (Runway):")} valueClass="font-bold text-emerald-400 text-right">
+            {formatDaysAndHours(tb.directDays)}
           </Row>
-          <Row label="🚀 Наближає дату FIRE на:" valueClass="font-bold text-sky-400 text-right">
-            -{t.daysSavedToFire} дн. очікування
+          <Row label={t("🚀 Наближає дату FIRE на:")} valueClass="font-bold text-sky-400 text-right">
+            {t("-{days} дн. очікування", { days: tb.daysSavedToFire })}
           </Row>
         </div>
       </div>
 
       <div className="mt-3 pt-2.5 border-t border-slate-800/80">
         <div className="flex justify-between text-[11px] text-slate-400 mb-1">
-          <span>Забезпечено портфелем у році:</span>
+          <span>{t("Забезпечено портфелем у році:")}</span>
           <span className="text-amber-300 font-bold">
-            {formatDaysAndHours(t.coveredDaysTotal)} із 365 дн. ({t.coveredPct.toFixed(1)}%)
+            {formatDaysAndHours(tb.coveredDaysTotal)} {t("із 365 дн. ({pct}%)", { pct: tb.coveredPct.toFixed(1) })}
           </span>
         </div>
         <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-          <div className="bg-amber-400 h-full transition-all duration-500" style={{ width: `${t.coveredPct}%` }} />
+          <div className="bg-amber-400 h-full transition-all duration-500" style={{ width: `${tb.coveredPct}%` }} />
         </div>
       </div>
     </div>
@@ -187,7 +188,7 @@ function Row({ label, valueClass, children }: { label: string; valueClass: strin
   );
 }
 
-const formatUsd = (value: number) => (Number.isFinite(value) ? `$${Math.round(value).toLocaleString("uk-UA")}` : "∞");
+const formatUsd = (value: number) => (Number.isFinite(value) ? `$${Math.round(value).toLocaleString(locale())}` : "∞");
 
 // Список рахунків, які покриваються дивідендами, з перетягуванням порядку. Показується всередині панелі рівнів.
 export function BillsList({
@@ -214,7 +215,7 @@ export function BillsList({
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-slate-500">Перетягуй рахунки за ручку зліва: спочатку покривається верхній</p>
+      <p className="text-xs text-slate-500">{t("Перетягуй рахунки за ручку зліва: спочатку покривається верхній")}</p>
       <div className="space-y-3">
         {levels.map((b, index) => (
           <div
@@ -229,7 +230,7 @@ export function BillsList({
               type="button"
               {...handleProps(index)}
               onKeyDown={(e) => onHandleKeyDown(e, b.id, index)}
-              aria-label={`Змінити порядок рівня «${b.name}»: перетягни або натисни стрілки вгору/вниз`}
+              aria-label={t("Змінити порядок рівня «{name}»: перетягни або натисни стрілки вгору/вниз", { name: b.name })}
               className={`self-center shrink-0 w-10 h-12 -ml-1 flex items-center justify-center rounded-lg touch-none hover:bg-slate-800 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 ${
                 draggingIndex === index ? "cursor-grabbing text-amber-400" : "cursor-grab text-slate-400"
               }`}
@@ -249,7 +250,7 @@ export function BillsList({
                   {b.icon} {b.name}
                 </span>
                 <span className={`font-bold text-right ${b.unlocked ? "text-emerald-400" : "text-slate-400"}`}>
-                  {b.unlocked ? "✅" : `${b.pct.toFixed(0)}%`} · ${b.billCost}/міс дивідендів
+                  {b.unlocked ? "✅" : `${b.pct.toFixed(0)}%`} · {t("${cost}/міс дивідендів", { cost: b.billCost })}
                 </span>
               </div>
               <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
@@ -259,7 +260,7 @@ export function BillsList({
                 />
               </div>
               <p className="text-[10px] text-slate-400 mt-1.5 text-right">
-                {formatUsd(Math.floor(b.investedCapital))} із {formatUsd(b.neededCapital)}
+                {t("{have} із {need}", { have: formatUsd(Math.floor(b.investedCapital)), need: formatUsd(b.neededCapital) })}
               </p>
             </div>
           </div>

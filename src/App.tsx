@@ -30,11 +30,12 @@ import { useStockPrices } from "./hooks/useStockPrices";
 import type { StateStorage } from "./storage/StateStorage";
 import { createFirestoreStorage } from "./storage/firestoreStorage";
 import { localStorageStorage } from "./storage/localStorageStorage";
+import { t, tk, useLang } from "./i18n";
 
 const TABS = [
   {
     id: "analytics",
-    label: "Analytics",
+    label: tk("Аналітика"),
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 shrink-0" aria-hidden="true">
         <path d="M3 3v18h18" />
@@ -54,7 +55,7 @@ const TABS = [
   },
   {
     id: "assets",
-    label: "Активи",
+    label: tk("Активи"),
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 shrink-0" aria-hidden="true">
         <rect x="3" y="6" width="18" height="13" rx="2" />
@@ -64,7 +65,7 @@ const TABS = [
   },
   {
     id: "goals",
-    label: "Цілі",
+    label: tk("Цілі"),
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 shrink-0" aria-hidden="true">
         <circle cx="12" cy="12" r="9" />
@@ -80,15 +81,15 @@ function SectionNav({ tab, onChange, variant }: { tab: TabId; onChange: (t: TabI
   const isRail = variant === "rail";
   return (
     <nav
-      aria-label="Розділи"
+      aria-label={t("Розділи")}
       className={
         isRail
           ? "hidden lg:flex lg:flex-col lg:w-44 lg:shrink-0 lg:sticky lg:top-8 lg:self-start gap-1"
           : "fixed inset-x-0 bottom-0 z-40 lg:hidden grid grid-cols-4 gap-1 px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-slate-900/95 backdrop-blur border-t border-slate-800"
       }
     >
-      {TABS.map((t) => {
-        const active = tab === t.id;
+      {TABS.map((item) => {
+        const active = tab === item.id;
         const base = isRail
           ? "flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors"
           : "flex flex-col items-center gap-1 py-1 rounded-xl text-[11px] font-semibold transition-colors";
@@ -101,14 +102,14 @@ function SectionNav({ tab, onChange, variant }: { tab: TabId; onChange: (t: TabI
             : "text-slate-400";
         return (
           <button
-            key={t.id}
+            key={item.id}
             type="button"
-            onClick={() => onChange(t.id)}
+            onClick={() => onChange(item.id)}
             aria-current={active ? "page" : undefined}
             className={`${base} ${state}`}
           >
-            {t.icon}
-            {t.label}
+            {item.icon}
+            {t(item.label)}
           </button>
         );
       })}
@@ -117,6 +118,8 @@ function SectionNav({ tab, onChange, variant }: { tab: TabId; onChange: (t: TabI
 }
 
 export default function App() {
+  // Підписка на мову: зміна мови перемальовує весь застосунок
+  useLang();
   const auth = useAuth();
 
   if (!isFirebaseConfigured) return <Dashboard storage={localStorageStorage} />;
@@ -144,6 +147,7 @@ interface Account {
 }
 
 function Dashboard({ storage, initial, account }: { storage: StateStorage; initial?: () => AppState; account?: Account }) {
+  const lang = useLang();
   const { state, update, loaded, loadError, status } = useFireState(storage, initial);
   const { toasts, notify } = useToasts();
   const setFx = useCallback((fx: FxCache) => update((s) => ({ ...s, fx })), [update]);
@@ -173,7 +177,8 @@ function Dashboard({ storage, initial, account }: { storage: StateStorage; initi
     () => getFireProgress(rules, wealth.fireStocks, new Date(), wealth.fireGenericValue ?? 0),
     [rules, wealth],
   );
-  const levels = useMemo(() => buildLevels(rules, state.billLevelOrder), [rules, state.billLevelOrder]);
+  // Назви рівнів залежать від мови, тож перебудовуються при її зміні
+  const levels = useMemo(() => buildLevels(rules, state.billLevelOrder), [rules, state.billLevelOrder, lang]);
   const fireCapital = wealth.fireStocks.totalMarketValue + (wealth.fireGenericValue ?? 0);
   const levelProgress = useMemo(() => getLevelProgress(levels, fireCapital), [levels, fireCapital]);
   const year = new Date().getFullYear();
@@ -187,10 +192,10 @@ function Dashboard({ storage, initial, account }: { storage: StateStorage; initi
   if (loadError) {
     return (
       <div className="p-8 text-center text-sm text-rose-300 space-y-3">
-        <p>⚠️ Не вдалося завантажити дані з хмари. Перевір з'єднання та онови сторінку.</p>
+        <p>{t("⚠️ Не вдалося завантажити дані з хмари. Перевір з'єднання та онови сторінку.")}</p>
         {account && (
           <button type="button" onClick={account.onSignOut} className="underline text-slate-300">
-            Вийти
+            {t("Вийти")}
           </button>
         )}
       </div>
@@ -219,16 +224,16 @@ function Dashboard({ storage, initial, account }: { storage: StateStorage; initi
     a.download = `fire-backup-${new Date().toISOString().split("T")[0]}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    notify("📥 Резервну копію завантажено!");
+    notify(t("📥 Резервну копію завантажено!"));
   };
 
   const importJson = async (file: File) => {
     try {
       const parsed = JSON.parse(await file.text());
       update(() => normalizeState(parsed));
-      notify("📤 Дані відновлено з файлу!");
+      notify(t("📤 Дані відновлено з файлу!"));
     } catch {
-      notify("⚠️ Не вдалося прочитати JSON файл!", "amber");
+      notify(t("⚠️ Не вдалося прочитати JSON файл!"), "amber");
     }
   };
 
@@ -253,13 +258,13 @@ function Dashboard({ storage, initial, account }: { storage: StateStorage; initi
           <div className="flex flex-wrap justify-end items-center gap-3 text-[11px] text-slate-400">
             <span>{account.email}</span>
             <button type="button" onClick={account.onSignOut} className="underline hover:text-slate-200">
-              Вийти
+              {t("Вийти")}
             </button>
           </div>
         )}
         {!fireAvailable && (
           <div className="bg-amber-950/30 border border-amber-800/60 text-amber-300 text-sm rounded-2xl p-5">
-            ⚠️ Показники FIRE недоступні: немає курсу для {wealth.missingCurrencies.join(", ")}. Онови курси в блоці «Інші активи».
+            {t("⚠️ Показники FIRE недоступні: немає курсу для {list}. Онови курси в блоці «Інші активи».", { list: wealth.missingCurrencies.join(", ") })}
           </div>
         )}
 
@@ -272,7 +277,7 @@ function Dashboard({ storage, initial, account }: { storage: StateStorage; initi
             progress={progress}
             status={status}
             priceStatus={priceStatus}
-            storageLabel={storage.label}
+            storageLabel={t(storage.label)}
             onExport={exportJson}
             onImport={importJson}
           />
@@ -317,8 +322,8 @@ function Dashboard({ storage, initial, account }: { storage: StateStorage; initi
             settings={state.settings}
             retirementSummary={
               fireAvailable
-                ? `🎯 Вихід на пенсію у ${progress.retireAge.toFixed(1)} років (через ${progress.yearsLeft} р. ${progress.remMonths} м.)`
-                : "🎯 Прогноз FIRE недоступний: немає курсу для активів, прив'язаних до FIRE"
+                ? t("🎯 Вихід на пенсію у {age} років (через {years} р. {months} м.)", { age: progress.retireAge.toFixed(1), years: progress.yearsLeft, months: progress.remMonths })
+                : t("🎯 Прогноз FIRE недоступний: немає курсу для активів, прив'язаних до FIRE")
             }
             onChange={(settings) => update((s) => ({ ...s, settings }))}
           />
@@ -411,7 +416,7 @@ function Dashboard({ storage, initial, account }: { storage: StateStorage; initi
           }}
           onCommit={(plan) => {
             update((s) => ({ ...s, assets: plan.assets, genericAssets: plan.genericAssets, deposits: [plan.deposit, ...s.deposits] }));
-            notify("🚀 Внесок збережено!");
+            notify(t("🚀 Внесок збережено!"));
           }}
         />
       )}

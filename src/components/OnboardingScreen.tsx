@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { sanitizeSettings } from "../domain/calc";
 import type { Settings } from "../domain/types";
+import { t, tk } from "../i18n";
+import { LanguageSwitch } from "./LanguageSwitch";
 
 interface Props {
   settings: Settings;
@@ -12,9 +14,9 @@ interface Props {
 type NumericKey = "targetMonthlyPassive" | "mandatoryMonthlySave" | "currentAge";
 
 const FIELDS: { key: NumericKey; label: string; hint: string; step: number; min: number; max?: number }[] = [
-  { key: "targetMonthlyPassive", label: "Бажаний пасивний дохід ($/міс)", hint: "Скільки на місяць мають приносити інвестиції", step: 50, min: 100 },
-  { key: "mandatoryMonthlySave", label: "Скільки інвестуєш щомісяця ($)", hint: "Регулярний внесок у FIRE-портфель", step: 50, min: 50 },
-  { key: "currentAge", label: "Твій вік", hint: "Для прогнозу віку виходу на пенсію", step: 1, min: 16, max: 90 },
+  { key: "targetMonthlyPassive", label: tk("Бажаний пасивний дохід ($/міс)"), hint: tk("Скільки на місяць мають приносити інвестиції"), step: 50, min: 100 },
+  { key: "mandatoryMonthlySave", label: tk("Скільки інвестуєш щомісяця ($)"), hint: tk("Регулярний внесок у FIRE-портфель"), step: 50, min: 50 },
+  { key: "currentAge", label: tk("Твій вік"), hint: tk("Для прогнозу віку виходу на пенсію"), step: 1, min: 16, max: 90 },
 ];
 
 const inputClass =
@@ -44,18 +46,21 @@ export function OnboardingScreen({ settings, email, onDone, onSignOut }: Props) 
         onSubmit={submit}
         className="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl max-w-md w-full space-y-5"
       >
+        <div className="flex justify-end -mt-2 -mr-2">
+          <LanguageSwitch />
+        </div>
         <div className="text-center space-y-2">
           <div className="text-3xl">🚀</div>
-          <h1 className="text-xl font-extrabold text-white">Вітаю у FIRE Motivator!</h1>
+          <h1 className="text-xl font-extrabold text-white">{t("Вітаю у FIRE Motivator!")}</h1>
           <p className="text-xs text-slate-400">
-            Задай свою ціль — і застосунок порахує, скільки капіталу потрібно і коли ти її досягнеш. Усе це можна змінити пізніше.
+            {t("Задай свою ціль — і застосунок порахує, скільки капіталу потрібно і коли ти її досягнеш. Усе це можна змінити пізніше.")}
           </p>
         </div>
 
         {FIELDS.map((f) => (
           <div key={f.key}>
             <label htmlFor={`onb-${f.key}`} className="block text-xs font-semibold text-slate-300 mb-1">
-              {f.label}
+              {t(f.label)}
             </label>
             <input
               id={`onb-${f.key}`}
@@ -68,7 +73,7 @@ export function OnboardingScreen({ settings, email, onDone, onSignOut }: Props) 
               onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
               className={inputClass}
             />
-            <p className="text-[11px] text-slate-500 mt-1">{f.hint}</p>
+            <p className="text-[11px] text-slate-500 mt-1">{t(f.hint)}</p>
           </div>
         ))}
 
@@ -76,7 +81,7 @@ export function OnboardingScreen({ settings, email, onDone, onSignOut }: Props) 
           type="submit"
           className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl px-4 py-2.5 text-sm transition"
         >
-          Почати
+          {t("Почати")}
         </button>
 
         {(email || onSignOut) && (
@@ -84,7 +89,7 @@ export function OnboardingScreen({ settings, email, onDone, onSignOut }: Props) 
             {email && <span>{email}</span>}
             {onSignOut && (
               <button type="button" onClick={onSignOut} className="underline hover:text-slate-300">
-                Вийти
+                {t("Вийти")}
               </button>
             )}
           </div>

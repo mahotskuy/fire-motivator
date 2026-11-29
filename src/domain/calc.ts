@@ -1,5 +1,6 @@
 import type { Asset, Goal, Settings, Snapshot } from "./types";
-import { BILL_LEVELS, DEFAULT_BILL_LEVEL_ORDER } from "./defaults";
+import { t } from "../i18n";
+import { BILL_LEVELS, DEFAULT_BILL_LEVEL_ORDER, billName } from "./defaults";
 import { FIRE_GOAL_ID } from "./goals";
 
 export interface FireRules {
@@ -117,9 +118,9 @@ export function formatDaysAndHours(totalDaysFloat: number): string {
   const wholeDays = Math.floor(totalDaysFloat);
   const remHours = Math.round((totalDaysFloat - wholeDays) * 24);
   if (wholeDays <= 0) {
-    return `${Math.max(0, Math.round(totalDaysFloat * 24))} год (0 дн.)`;
+    return t("{h} год (0 дн.)", { h: Math.max(0, Math.round(totalDaysFloat * 24)) });
   }
-  return `${wholeDays} дн. ${remHours} год`;
+  return t("{d} дн. {h} год", { d: wholeDays, h: remHours });
 }
 
 export interface FireProgress {
@@ -257,7 +258,7 @@ export function getBillCoverage(
     const pct = neededCapital > 0 ? (invested / neededCapital) * 100 : 100;
     return {
       id: bill.id,
-      name: bill.name,
+      name: billName(bill.id, bill.name),
       icon: bill.icon,
       billCost,
       neededCapital,

@@ -3,6 +3,8 @@ import type { FireProgress, FireRules, PortfolioTotals } from "../domain/calc";
 import { signed, usd } from "../domain/format";
 import type { SaveStatus } from "../hooks/useFireState";
 import type { PriceStatus } from "../hooks/useStockPrices";
+import { locale, t } from "../i18n";
+import { LanguageSwitch } from "./LanguageSwitch";
 
 interface Props {
   rules: FireRules;
@@ -20,12 +22,12 @@ interface Props {
 function StatusBadge({ status, label }: { status: SaveStatus; label: string }) {
   const base = "text-xs font-bold px-3 py-1 rounded-full border flex items-center gap-1.5";
   if (status.kind === "saving") {
-    return <span className={`${base} bg-amber-950 text-amber-300 border-amber-700 animate-pulse`}>⏳ Збереження...</span>;
+    return <span className={`${base} bg-amber-950 text-amber-300 border-amber-700 animate-pulse`}>{t("⏳ Збереження...")}</span>;
   }
   if (status.kind === "error") {
-    return <span className={`${base} bg-rose-950 text-rose-300 border-rose-700`}>⚠️ Помилка збереження</span>;
+    return <span className={`${base} bg-rose-950 text-rose-300 border-rose-700`}>{t("⚠️ Помилка збереження")}</span>;
   }
-  const time = status.kind === "saved" ? ` • ${status.at.toLocaleTimeString("uk-UA")}` : "";
+  const time = status.kind === "saved" ? ` • ${status.at.toLocaleTimeString(locale())}` : "";
   return <span className={`${base} bg-slate-800 text-slate-300 border-slate-700`}>💾 {label}{time}</span>;
 }
 
@@ -47,7 +49,7 @@ export function Header({ rules, totals, wealth, fireAvailable, progress, status,
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight flex items-center gap-2">
-              <span>🚀</span> FIRE & IBKR Капітал
+              <span>🚀</span> {t("FIRE & IBKR Капітал")}
             </h1>
             <span
               className={`text-xs font-bold px-3 py-1 rounded-full border ${
@@ -59,47 +61,48 @@ export function Header({ rules, totals, wealth, fireAvailable, progress, status,
               }`}
             >
               {!fireAvailable
-                ? "⚠️ FIRE недоступний (немає курсу)"
+                ? t("⚠️ FIRE недоступний (немає курсу)")
                 : onTrack
-                  ? `🟢 ON TRACK (+$${usd(progress.deltaToPlan)} до плану)`
-                  : `🟡 ВІДСТАВАННЯ (-$${usd(Math.abs(progress.deltaToPlan))} від плану)`}
+                  ? t("🟢 ON TRACK (+${amount} до плану)", { amount: usd(progress.deltaToPlan) })
+                  : t("🟡 ВІДСТАВАННЯ (-${amount} від плану)", { amount: usd(Math.abs(progress.deltaToPlan)) })}
             </span>
             <StatusBadge status={status} label={storageLabel} />
             <PriceBadge status={priceStatus} />
           </div>
           <p className="text-slate-400 text-xs sm:text-sm mt-1">
-            План: <b className="text-slate-200">${rules.mandatoryMonthlySave}/міс</b> • Модель:{" "}
+            {t("План:")} <b className="text-slate-200">{t("${amount}/міс", { amount: rules.mandatoryMonthlySave })}</b> • {t("Модель:")}{" "}
             <b className="text-emerald-400">
-              {+(rules.growthDecimal * 100).toFixed(2)}% ріст + {+(rules.divDecimal * 100).toFixed(2)}% див ({(rules.totalAnnualReturn * 100).toFixed(1)}%)
+              {t("{growth}% ріст + {div}% див ({total}%)", { growth: +(rules.growthDecimal * 100).toFixed(2), div: +(rules.divDecimal * 100).toFixed(2), total: (rules.totalAnnualReturn * 100).toFixed(1) })}
             </b>{" "}
-            • Ціль:{" "}
+            • {t("Ціль:")}{" "}
             <b className="text-white">
-              ${rules.targetMonthlyPassive}/міс (${usd(rules.targetFireCapital)})
+              {t("${amount}/міс", { amount: rules.targetMonthlyPassive })} (${usd(rules.targetFireCapital)})
             </b>
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-          <button type="button" onClick={onExport} className={btn} title="Завантажити резервну копію JSON">
-            <span>📥</span> Експорт JSON
+          <button type="button" onClick={onExport} className={btn} title={t("Завантажити резервну копію JSON")}>
+            <span>📥</span> {t("Експорт JSON")}
           </button>
-          <label className={`${btn} cursor-pointer`} title="Відновити дані з JSON файлу">
-            <span>📤</span> Імпорт JSON
+          <label className={`${btn} cursor-pointer`} title={t("Відновити дані з JSON файлу")}>
+            <span>📤</span> {t("Імпорт JSON")}
             <input type="file" accept=".json" onChange={onFile} className="hidden" />
           </label>
+          <LanguageSwitch />
         </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <Kpi label="Вкладено своїх (Cost Basis)" value={`$${usd(totals.totalCostBasis)}`} className="text-slate-200" />
-        <Kpi label="Ринкова вартість IBKR" value={`$${usd(totals.totalMarketValue)}`} className="text-emerald-400" />
+        <Kpi label={t("Вкладено своїх (Cost Basis)")} value={`$${usd(totals.totalCostBasis)}`} className="text-slate-200" />
+        <Kpi label={t("Ринкова вартість IBKR")} value={`$${usd(totals.totalMarketValue)}`} className="text-emerald-400" />
         <Kpi
-          label="Чистий приріст ринку (P&L)"
+          label={t("Чистий приріст ринку (P&L)")}
           value={`${signed(stockPnl)}$${usd(stockPnl)} (${stockPnlPct.toFixed(1)}%)`}
           className={stockPnl >= 0 ? "text-emerald-400" : "text-rose-400"}
         />
-        <Kpi label="План на сьогодні (On-Track)" value={`$${usd(progress.plannedCapital)}`} className="text-indigo-400" />
-        <Kpi label="Загальні статки (всі активи)" value={wealth === null ? "— (немає курсу)" : `$${usd(wealth)}`} className="text-sky-400" />
+        <Kpi label={t("План на сьогодні (On-Track)")} value={`$${usd(progress.plannedCapital)}`} className="text-indigo-400" />
+        <Kpi label={t("Загальні статки (всі активи)")} value={wealth === null ? t("— (немає курсу)") : `$${usd(wealth)}`} className="text-sky-400" />
       </div>
     </div>
   );
@@ -108,18 +111,18 @@ export function Header({ rules, totals, wealth, fireAvailable, progress, status,
 function PriceBadge({ status }: { status: PriceStatus }) {
   const base = "text-xs font-bold px-3 py-1 rounded-full border flex items-center gap-1.5";
   if (status.loading) {
-    return <span className={`${base} bg-indigo-950 text-indigo-300 border-indigo-800 animate-pulse`}>🌐 Оновлюю ціни…</span>;
+    return <span className={`${base} bg-indigo-950 text-indigo-300 border-indigo-800 animate-pulse`}>{t("🌐 Оновлюю ціни…")}</span>;
   }
   if (status.failed.length) {
     return (
       <span className={`${base} bg-amber-950 text-amber-300 border-amber-800`} title={status.failReason}>
-        ⚠️ Старі ціни: {status.failed.join(", ")}
+        {t("⚠️ Старі ціни: {list}", { list: status.failed.join(", ") })}
       </span>
     );
   }
   if (!status.updatedAt) return null;
-  const time = status.updatedAt.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" });
-  return <span className={`${base} bg-slate-800 text-slate-300 border-slate-700`}>🌐 Ціни на {time}</span>;
+  const time = status.updatedAt.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
+  return <span className={`${base} bg-slate-800 text-slate-300 border-slate-700`}>{t("🌐 Ціни на {time}", { time })}</span>;
 }
 
 function Kpi({ label, value, className }: { label: string; value: string; className: string }) {

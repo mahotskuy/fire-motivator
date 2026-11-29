@@ -8,6 +8,7 @@ import { fetchTickerPrice, getKnownPrice, getLiveQuote, getQuoteError } from "..
 import type { Notify } from "./Toasts";
 import { AssetsList } from "./AssetsList";
 import { Select } from "./rowKit";
+import { locale, t } from "../i18n";
 
 interface Props {
   assets: Asset[];
@@ -31,15 +32,15 @@ export function AssetsPanel({ assets, goals, monthlySave, onChange, notify, pric
 
   const refreshAll = async () => {
     if (!assets.length || refreshing) return;
-    notify("🌐 Оновлюю ринкові котирування всіх ETF...", "indigo");
+    notify(t("🌐 Оновлюю ринкові котирування всіх ETF..."), "indigo");
     const { failed, failReason } = await onRefreshPrices();
     if (failed.length) {
       notify(
-        `⚠️ Не вдалося оновити: ${failed.join(", ")}. Збережені ціни не змінено.${failReason ? ` Причина: ${failReason}.` : ""}`,
+        t("⚠️ Не вдалося оновити: {list}. Збережені ціни не змінено.", { list: failed.join(", ") }) + (failReason ? t(" Причина: {reason}.", { reason: failReason }) : ""),
         "amber",
       );
     } else {
-      notify("✅ Ціни ETF оновлено та збережено!");
+      notify(t("✅ Ціни ETF оновлено та збережено!"));
     }
   };
 
@@ -48,12 +49,12 @@ export function AssetsPanel({ assets, goals, monthlySave, onChange, notify, pric
     if (!current || !goals.some((g) => g.id === goalId)) return;
     if (current.shares === shares && current.marketPrice === marketPrice && current.goalId === goalId) return;
     onChange((list) => list.map((x) => (x.ticker === ticker ? { ...x, shares, marketPrice, goalId } : x)));
-    notify(`☁️ Збережено ${ticker}`);
+    notify(t("☁️ Збережено {ticker}", { ticker }));
   };
 
   const remove = (ticker: string) => {
     onChange((list) => list.filter((a) => a.ticker !== ticker));
-    notify(`🗑️ ${ticker} видалено з портфеля!`, "amber");
+    notify(t("🗑️ {ticker} видалено з портфеля!", { ticker }), "amber");
   };
 
   return (
@@ -62,11 +63,11 @@ export function AssetsPanel({ assets, goals, monthlySave, onChange, notify, pric
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-              <span>📈</span> Портфель Interactive Brokers (<code className="text-xs text-emerald-400">Assets</code>)
+              <span>📈</span> {t("Портфель Interactive Brokers")} (<code className="text-xs text-emerald-400">Assets</code>)
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              <span className="sm:hidden">Свайпни рядок вліво (або торкнись його), щоб змінити чи видалити позицію</span>
-              <span className="hidden sm:inline">Натисни ⋮, щоб змінити чи видалити позицію</span>
+              <span className="sm:hidden">{t("Свайпни рядок вліво (або торкнись його), щоб змінити чи видалити позицію")}</span>
+              <span className="hidden sm:inline">{t("Натисни ⋮, щоб змінити чи видалити позицію")}</span>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -76,7 +77,7 @@ export function AssetsPanel({ assets, goals, monthlySave, onChange, notify, pric
               disabled={refreshing}
               className="text-xs bg-emerald-950/90 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/80 px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 disabled:opacity-60"
             >
-              <span className={refreshing ? "animate-spin" : ""}>🌐</span> Оновити ціни
+              <span className={refreshing ? "animate-spin" : ""}>🌐</span> {t("Оновити ціни")}
             </button>
             <PriceStatusLine status={priceStatus} />
           </div>
@@ -101,7 +102,7 @@ function AddAssetForm({ assets, goals, monthlySave, onChange, notify, onDone }: 
   const [goalId, setGoalId] = useState(FIRE_GOAL_ID);
   const [shares, setShares] = useState("");
   const [price, setPrice] = useState("");
-  const [status, setStatus] = useState("Готово до вводу");
+  const [status, setStatus] = useState(() => t("Готово до вводу"));
   const [open, setOpen] = useState(false);
   const [, bump] = useState(0);
   const tickerRef = useRef("");
@@ -128,7 +129,7 @@ function AddAssetForm({ assets, goals, monthlySave, onChange, notify, onDone }: 
   const applySelection = async (raw: string, force: boolean) => {
     const clean = raw.trim().toUpperCase();
     if (!clean) {
-      setStatus("Готово до вводу");
+      setStatus(t("Готово до вводу"));
       return;
     }
     if (!shares || Number(shares) <= 0) setShares("1");
@@ -137,7 +138,7 @@ function AddAssetForm({ assets, goals, monthlySave, onChange, notify, onDone }: 
       const known = getKnownPrice(clean) ?? assets.find((a) => a.ticker === clean)?.marketPrice;
       if (known) setPrice(String(known));
     }
-    setStatus(`⏳ Запитую актуальну ціну ${clean} з біржі...`);
+    setStatus(t("⏳ Запитую актуальну ціну {ticker} з біржі...", { ticker: clean }));
 
     if (force) {
       const res = await fetchTickerPrice(clean);
@@ -147,7 +148,7 @@ function AddAssetForm({ assets, goals, monthlySave, onChange, notify, onDone }: 
         setStatus(`🟢 ${clean}: $${res.price} (${res.source})`);
         bump((n) => n + 1);
       } else {
-        setStatus(`⚠️ ${clean}: ціну не отримано${quoteReason(clean)}. Перевір або введи її вручну.`);
+        setStatus(t("⚠️ {ticker}: ціну не отримано{reason}. Перевір або введи її вручну.", { ticker: clean, reason: quoteReason(clean) }));
       }
     }
   };
@@ -176,7 +177,7 @@ function AddAssetForm({ assets, goals, monthlySave, onChange, notify, onDone }: 
       const res = await fetchTickerPrice(clean);
       if (!res || res.price <= 0) {
         if (tickerRef.current.trim().toUpperCase() === clean) {
-          setStatus(`⚠️ ${clean}: ціну не отримано${quoteReason(clean)}. Перевір або введи її вручну.`);
+          setStatus(t("⚠️ {ticker}: ціну не отримано{reason}. Перевір або введи її вручну.", { ticker: clean, reason: quoteReason(clean) }));
         }
         return;
       }
@@ -204,7 +205,7 @@ function AddAssetForm({ assets, goals, monthlySave, onChange, notify, onDone }: 
       }
     }
     if (!p || p <= 0) {
-      notify("Спочатку обери ETF або вкажи його ціну!", "amber");
+      notify(t("Спочатку обери ETF або вкажи його ціну!"), "amber");
       return;
     }
     setShares((monthlySave / p).toFixed(2));
@@ -212,13 +213,13 @@ function AddAssetForm({ assets, goals, monthlySave, onChange, notify, onDone }: 
 
   const submit = () => {
     if (!query) {
-      notify("⚠️ Введи тікер ETF або клікни на кнопку (напр. IXUS)!", "amber");
+      notify(t("⚠️ Введи тікер ETF або клікни на кнопку (напр. IXUS)!"), "amber");
       return;
     }
     const qty = Number(shares) > 0 ? Number(shares) : 1;
     const unit = Number(price);
     if (!Number.isFinite(unit) || unit <= 0) {
-      notify("⚠️ Вкажи актуальну ціну ETF перед додаванням!", "amber");
+      notify(t("⚠️ Вкажи актуальну ціну ETF перед додаванням!"), "amber");
       return;
     }
 
@@ -228,25 +229,25 @@ function AddAssetForm({ assets, goals, monthlySave, onChange, notify, onDone }: 
     setShares("");
     setPrice("");
     setOpen(false);
-    setStatus(`✅ Додано ${query}!`);
+    setStatus(t("✅ Додано {ticker}!", { ticker: query }));
     onDone?.();
-    notify(`🚀 Додано ${qty} шт. ${query} по $${unit}!`);
+    notify(t("🚀 Додано {qty} шт. {ticker} по ${price}!", { qty, ticker: query, price: unit }));
   };
 
   return (
     <div className="bg-slate-950/70 p-4 rounded-xl space-y-3">
       <div className="flex flex-wrap justify-between items-center gap-2">
-        <span className="text-xs font-bold text-slate-200">➕ Додати ETF / акцію в портфель (обери зі списку або введи тікер):</span>
+        <span className="text-xs font-bold text-slate-200">{t("➕ Додати ETF / акцію в портфель (обери зі списку або введи тікер):")}</span>
         <div className="flex items-center gap-3">
           <span className="text-[11px] text-emerald-400 font-medium">{status}</span>
           <span className="text-xs text-emerald-400 font-bold bg-emerald-950/60 border border-emerald-800/60 px-2.5 py-0.5 rounded-lg">
-            Сума: ${preview.toFixed(2)}
+            {t("Сума: ${sum}", { sum: preview.toFixed(2) })}
           </span>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] text-slate-400 mr-1">Твої ETF (IBKR):</span>
+        <span className="text-[11px] text-slate-400 mr-1">{t("Популярні ETF (IBKR):")}</span>
         {QUICK_PICKS_IBKR.map((t) => (
           <button
             key={t}
@@ -274,7 +275,7 @@ function AddAssetForm({ assets, goals, monthlySave, onChange, notify, onDone }: 
           <input
             type="text"
             autoComplete="off"
-            placeholder="🔍 Пошук ETF (IXUS, VOO...)"
+            placeholder={t("🔍 Пошук ETF (IXUS, VOO...)")}
             value={ticker}
             onFocus={openDropdown}
             onBlur={() => setTimeout(() => setOpen(false), 150)}
@@ -285,12 +286,12 @@ function AddAssetForm({ assets, goals, monthlySave, onChange, notify, onDone }: 
         </div>
 
         <div className="sm:col-span-2">
-          <input ref={sharesRef} type="number" step="0.01" min="0.0001" placeholder="К-сть (1)" value={shares} onChange={(e) => setShares(e.target.value)} className={`${field} text-white font-semibold`} />
+          <input ref={sharesRef} type="number" step="0.01" min="0.0001" placeholder={t("К-сть (1)")} value={shares} onChange={(e) => setShares(e.target.value)} className={`${field} text-white font-semibold`} />
         </div>
 
         <div className="sm:col-span-3 relative flex items-center">
-          <input type="number" step="0.01" min="0.01" placeholder="Ціна ($)" value={price} onChange={(e) => setPrice(e.target.value)} className={`${field} pr-8 text-emerald-300 font-bold`} />
-          <button type="button" onClick={() => query && void applySelection(query, true)} title="Підтягнути свіжу ціну з ринку" className="absolute right-2 text-slate-400 hover:text-emerald-400 text-xs">
+          <input type="number" step="0.01" min="0.01" placeholder={t("Ціна ($)")} value={price} onChange={(e) => setPrice(e.target.value)} className={`${field} pr-8 text-emerald-300 font-bold`} />
+          <button type="button" onClick={() => query && void applySelection(query, true)} title={t("Підтягнути свіжу ціну з ринку")} className="absolute right-2 text-slate-400 hover:text-emerald-400 text-xs">
             🔄
           </button>
         </div>
@@ -300,20 +301,20 @@ function AddAssetForm({ assets, goals, monthlySave, onChange, notify, onDone }: 
             type="button"
             onClick={fillMonthlySave}
             className="w-full bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 rounded-xl px-2 py-2 text-[11px] font-bold transition"
-            title="Розрахувати кількість акцій на суму місячного внеску"
+            title={t("Розрахувати кількість акцій на суму місячного внеску")}
           >
             ${monthlySave}
           </button>
         </div>
 
         <div className="sm:col-span-12 flex items-center gap-2 text-[11px] text-slate-400">
-          <span>🎯 Ціль нової позиції (для вже наявного тікера ціль зберігається):</span>
+          <span>{t("🎯 Ціль нової позиції (для вже наявного тікера ціль зберігається):")}</span>
           <Select className="w-44" value={goals.some((g) => g.id === goalId) ? goalId : FIRE_GOAL_ID} onChange={setGoalId} options={goals.map((g) => ({ value: g.id, label: g.name }))} />
         </div>
 
         <div className="sm:col-span-2">
           <button type="button" onClick={submit} className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-xl px-3 py-2 text-xs transition shadow-md shadow-emerald-950">
-            + Додати
+            {t("+ Додати")}
           </button>
         </div>
       </div>
@@ -362,8 +363,8 @@ function EtfDropdown({ query, onSelect }: { query: string; onSelect: (ticker: st
           onMouseDown={() => onSelect(query)}
           className="w-full text-left px-3 py-2 hover:bg-slate-800 flex justify-between items-center text-xs text-amber-300 font-bold"
         >
-          <span>➕ Обрати тікер "{query}" (живий запит з біржі)</span>
-          <span>{customPrice ? `$${customPrice.toFixed(2)} 🟢` : "⏳ Пошук ціни..."}</span>
+          <span>{t("➕ Обрати тікер \"{ticker}\" (живий запит з біржі)", { ticker: query })}</span>
+          <span>{customPrice ? `$${customPrice.toFixed(2)} 🟢` : t("⏳ Пошук ціни...")}</span>
         </button>
       )}
     </div>
@@ -372,16 +373,16 @@ function EtfDropdown({ query, onSelect }: { query: string; onSelect: (ticker: st
 
 
 function PriceStatusLine({ status }: { status: PriceStatus }) {
-  if (status.loading) return <span className="text-[11px] text-slate-400">Оновлюю ціни…</span>;
+  if (status.loading) return <span className="text-[11px] text-slate-400">{t("Оновлюю ціни…")}</span>;
   if (status.failed.length) {
     return (
       <span className="text-[11px] text-amber-300" title={status.failReason}>
-        ⚠️ Без оновлення: {status.failed.join(", ")}
+        {t("⚠️ Без оновлення: {list}", { list: status.failed.join(", ") })}
       </span>
     );
   }
   if (status.updatedAt) {
-    return <span className="text-[11px] text-slate-400">Ціни оновлено о {status.updatedAt.toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" })}</span>;
+    return <span className="text-[11px] text-slate-400">{t("Ціни оновлено о {time}", { time: status.updatedAt.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })}</span>;
   }
   return null;
 }

@@ -1,4 +1,5 @@
 import { findCatalogItem } from "./catalog";
+import { t } from "../i18n";
 
 export interface QuoteResult {
   price: number;
@@ -91,7 +92,7 @@ async function tryProvider(provider: Provider, yahooUrl: string, symbol: string)
     if (!res.ok) {
       const status = res.status;
       return {
-        error: status ? `HTTP ${status}` : "HTTP помилка",
+        error: status ? `HTTP ${status}` : t("HTTP помилка"),
         transient: status === 429 || status >= 500,
       };
     }
@@ -99,11 +100,11 @@ async function tryProvider(provider: Provider, yahooUrl: string, symbol: string)
     if (typeof price === "number" && Number.isFinite(price) && price > 0) {
       return { price: Number(price.toFixed(2)) };
     }
-    return { error: "у відповіді немає ціни", transient: false };
+    return { error: t("у відповіді немає ціни"), transient: false };
   } catch (e) {
-    if (controller.signal.aborted) return { error: "таймаут", transient: true };
-    if (e instanceof SyntaxError) return { error: "некоректна відповідь", transient: false };
-    return { error: "мережева помилка", transient: true };
+    if (controller.signal.aborted) return { error: t("таймаут"), transient: true };
+    if (e instanceof SyntaxError) return { error: t("некоректна відповідь"), transient: false };
+    return { error: t("мережева помилка"), transient: true };
   } finally {
     clearTimeout(timer);
   }

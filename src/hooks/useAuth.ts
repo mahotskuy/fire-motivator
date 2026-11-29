@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth } from "../firebase/client";
+import { t } from "../i18n";
 
 export interface AuthState {
   user: User | null;
@@ -31,7 +32,7 @@ export function useAuth(): AuthState {
     } catch (e) {
       const code = (e as { code?: string }).code ?? "unknown";
       if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
-        setError(`Не вдалося увійти (${code})`);
+        setError(t("Не вдалося увійти ({code})", { code }));
       }
     }
   };

@@ -1,11 +1,12 @@
 import { normalizeState } from "../domain/defaults";
 import type { AppState } from "../domain/types";
 import type { StateStorage } from "./StateStorage";
+import { tk } from "../i18n";
 
 const STORAGE_KEY = "fire_ibkr_firebase_state_v5";
 
 export const localStorageStorage: StateStorage = {
-  label: "Локальний кеш браузера",
+  label: tk("Локальний кеш браузера"),
 
   async load(): Promise<AppState | null> {
     try {

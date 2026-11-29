@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { sanitizeSettings } from "../domain/calc";
 import type { Settings } from "../domain/types";
+import { t, tk } from "../i18n";
 
 interface Props {
   settings: Settings;
@@ -11,11 +12,11 @@ interface Props {
 type NumericKey = Exclude<keyof Settings, "planStartDate">;
 
 const FIELDS: { key: NumericKey; label: string; step: number; min: number; max?: number; color: string }[] = [
-  { key: "targetMonthlyPassive", label: "Бажаний дохід ($/міс)", step: 50, min: 100, color: "text-white" },
-  { key: "mandatoryMonthlySave", label: "FIRE-внесок із ЗП ($/міс)", step: 50, min: 50, color: "text-emerald-400" },
-  { key: "expectedGrowthRate", label: "Ріст акцій (% річних)", step: 0.5, min: 0, max: 30, color: "text-sky-400" },
-  { key: "expectedDividendYield", label: "Дивіденди / SWR (%)", step: 0.2, min: 1, max: 15, color: "text-amber-400" },
-  { key: "currentAge", label: "Твій поточний вік", step: 1, min: 16, max: 90, color: "text-white" },
+  { key: "targetMonthlyPassive", label: tk("Бажаний дохід ($/міс)"), step: 50, min: 100, color: "text-white" },
+  { key: "mandatoryMonthlySave", label: tk("FIRE-внесок із ЗП ($/міс)"), step: 50, min: 50, color: "text-emerald-400" },
+  { key: "expectedGrowthRate", label: tk("Ріст акцій (% річних)"), step: 0.5, min: 0, max: 30, color: "text-sky-400" },
+  { key: "expectedDividendYield", label: tk("Дивіденди / SWR (%)"), step: 0.2, min: 1, max: 15, color: "text-amber-400" },
+  { key: "currentAge", label: tk("Твій поточний вік"), step: 1, min: 16, max: 90, color: "text-white" },
 ];
 
 const inputClass =
@@ -44,9 +45,9 @@ export function SettingsPanel({ settings, retirementSummary, onChange }: Props) 
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-3 gap-2">
         <div>
           <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-            <span>⚙️</span> Параметри розрахунку виходу на пенсію (FIRE Calculator)
+            <span>⚙️</span> {t("Параметри розрахунку виходу на пенсію (FIRE Calculator)")}
           </h2>
-          <p className="text-xs text-slate-400">Змінюй будь-яке поле — розрахунок оновлюється миттєво, дані зберігаються автоматично</p>
+          <p className="text-xs text-slate-400">{t("Змінюй будь-яке поле — розрахунок оновлюється миттєво, дані зберігаються автоматично")}</p>
         </div>
         <span className="text-xs font-bold bg-indigo-950/80 text-indigo-300 border border-indigo-800/70 px-3 py-1 rounded-full">
           {retirementSummary}
@@ -56,7 +57,7 @@ export function SettingsPanel({ settings, retirementSummary, onChange }: Props) 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {FIELDS.map((f) => (
           <div key={f.key} className="bg-slate-950/70 border border-slate-800 p-2.5 rounded-xl">
-            <label className="block text-[11px] text-slate-400 mb-1">{f.label}</label>
+            <label className="block text-[11px] text-slate-400 mb-1">{t(f.label)}</label>
             <input
               type="number"
               step={f.step}
@@ -71,7 +72,7 @@ export function SettingsPanel({ settings, retirementSummary, onChange }: Props) 
         ))}
 
         <div className="bg-slate-950/70 border border-slate-800 p-2.5 rounded-xl">
-          <label className="block text-[11px] text-slate-400 mb-1">Дата старту плану</label>
+          <label className="block text-[11px] text-slate-400 mb-1">{t("Дата старту плану")}</label>
           <input
             type="date"
             value={settings.planStartDate}

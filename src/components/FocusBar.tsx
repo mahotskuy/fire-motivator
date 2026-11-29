@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { LevelProgress } from "../domain/levels";
 import { usd } from "../domain/format";
+import { t } from "../i18n";
 
 interface Props {
   progress: LevelProgress;
@@ -55,7 +56,7 @@ function BarCard({ progress, year, yearInvested, yearGoal, retireAge, onAdd, onO
           type="button"
           onClick={onOpenLevel}
           aria-haspopup="dialog"
-          aria-label={`Рівень ${level}${next ? `, далі ${next.title}` : ""}: показати деталі`}
+          aria-label={next ? t("Рівень {level}, далі {next}: показати деталі", { level, next: next.title }) : t("Рівень {level}: показати деталі", { level })}
           className="flex-1 min-w-0 flex items-center gap-3 text-left rounded-xl -m-1 p-1 hover:bg-slate-800/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400 transition-colors"
         >
           <span
@@ -66,7 +67,7 @@ function BarCard({ progress, year, yearInvested, yearGoal, retireAge, onAdd, onO
                 compact ? "max-h-0 opacity-0" : "max-h-3 opacity-100 mb-0.5"
               }`}
             >
-              РІВЕНЬ
+              {t("РІВЕНЬ")}
             </span>
             <span>{level}</span>
           </span>
@@ -78,7 +79,7 @@ function BarCard({ progress, year, yearInvested, yearGoal, retireAge, onAdd, onO
                     {next.icon} <b className="text-white">{next.title}</b>
                   </>
                 ) : (
-                  <b className="text-emerald-400">🏁 Усі рівні пройдено</b>
+                  <b className="text-emerald-400">{t("🏁 Усі рівні пройдено")}</b>
                 )}
               </span>
               {next && <span className="shrink-0 tabular-nums text-slate-400">−${usd(toNext)}</span>}
@@ -91,11 +92,11 @@ function BarCard({ progress, year, yearInvested, yearGoal, retireAge, onAdd, onO
         <button
           type="button"
           onClick={onAdd}
-          aria-label="Додати внесок"
+          aria-label={t("Додати внесок")}
           className="shrink-0 h-10 w-10 sm:w-auto sm:px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-extrabold text-xl sm:text-sm shadow-lg shadow-emerald-950/50 transition"
         >
           <span className="sm:hidden" aria-hidden="true">+</span>
-          <span className="hidden sm:inline">+ Внесок</span>
+          <span className="hidden sm:inline">{t("+ Внесок")}</span>
         </button>
       </div>
 
@@ -108,14 +109,14 @@ function BarCard({ progress, year, yearInvested, yearGoal, retireAge, onAdd, onO
           <div className="mt-2.5 rounded-xl bg-slate-950/60 border border-slate-800 px-3 py-2 space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
               <span>
-                {year}: <b className="text-white tabular-nums">${usd(yearInvested)}</b> з ${usd(yearGoal)}
+                {year}: <b className="text-white tabular-nums">${usd(yearInvested)}</b> {t("з ${goal}", { goal: usd(yearGoal) })}
               </span>
-              <span className="shrink-0">🎯 FIRE у <b className="text-white tabular-nums">{retireAge.toFixed(1)} р.</b></span>
+              <span className="shrink-0">{t("🎯 FIRE у")} <b className="text-white tabular-nums">{t("{age} р.", { age: retireAge.toFixed(1) })}</b></span>
             </div>
             <div
               className="h-1.5 rounded-full bg-slate-800 overflow-hidden"
               role="progressbar"
-              aria-label={`Ціль ${year} року`}
+              aria-label={t("Ціль {year} року", { year })}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(yearPct)}

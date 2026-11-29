@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { t } from "../i18n";
 
 /** Shared row-action UI: swipe (mobile), ⋮ menu (desktop), modal sheet, delete confirmation, add button. */
 
@@ -33,10 +34,10 @@ export function SwipeRow({ children, onEdit, onDelete, className = "" }: { child
     <div className="relative overflow-hidden">
       <div className="absolute inset-y-0 right-0 flex" style={{ width }}>
         {onEdit && (
-          <button type="button" onClick={() => { setX(0); onEdit(); }} className="flex-1 bg-sky-700 text-white text-xs font-bold">✏️<br />Змінити</button>
+          <button type="button" onClick={() => { setX(0); onEdit(); }} className="flex-1 bg-sky-700 text-white text-xs font-bold">✏️<br />{t("Змінити")}</button>
         )}
         {onDelete && (
-          <button type="button" onClick={() => { setX(0); onDelete(); }} className="flex-1 bg-rose-700 text-white text-xs font-bold">🗑<br />Видалити</button>
+          <button type="button" onClick={() => { setX(0); onDelete(); }} className="flex-1 bg-rose-700 text-white text-xs font-bold">🗑<br />{t("Видалити")}</button>
         )}
       </div>
       <div
@@ -69,16 +70,16 @@ export function KebabMenu({ onEdit, onDelete }: { onEdit?: () => void; onDelete?
   if (!onEdit && !onDelete) return null;
   return (
     <span className="relative inline-block">
-      <button type="button" aria-label="Дії" onClick={() => setOpen(true)} className="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 text-lg leading-none">⋮</button>
+      <button type="button" aria-label={t("Дії")} onClick={() => setOpen(true)} className="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 text-lg leading-none">⋮</button>
       {open && (
         <>
           <span className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
           <span className="absolute right-0 top-9 z-50 w-40 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl overflow-hidden text-left block">
             {onEdit && (
-              <button type="button" className="w-full text-left px-4 py-2.5 text-sm text-white hover:bg-slate-700" onClick={() => { setOpen(false); onEdit(); }}>✏️ Редагувати</button>
+              <button type="button" className="w-full text-left px-4 py-2.5 text-sm text-white hover:bg-slate-700" onClick={() => { setOpen(false); onEdit(); }}>{t("✏️ Редагувати")}</button>
             )}
             {onDelete && (
-              <button type="button" className="w-full text-left px-4 py-2.5 text-sm text-rose-300 hover:bg-slate-700" onClick={() => { setOpen(false); onDelete(); }}>🗑 Видалити</button>
+              <button type="button" className="w-full text-left px-4 py-2.5 text-sm text-rose-300 hover:bg-slate-700" onClick={() => { setOpen(false); onDelete(); }}>{t("🗑 Видалити")}</button>
             )}
           </span>
         </>
@@ -90,10 +91,10 @@ export function KebabMenu({ onEdit, onDelete }: { onEdit?: () => void; onDelete?
 export function DeleteConfirm({ label, onYes, onNo }: { label: string; onYes: () => void; onNo: () => void }) {
   return (
     <div className="flex items-center justify-between bg-rose-950/40 border border-rose-900/60 rounded-lg px-3 py-2 my-2 text-xs">
-      <span className="text-rose-200">Видалити {label}?</span>
+      <span className="text-rose-200">{t("Видалити {label}?", { label })}</span>
       <span className="flex gap-2">
-        <button type="button" onClick={onYes} className="bg-rose-600 text-white font-bold rounded px-2.5 py-1">Так</button>
-        <button type="button" onClick={onNo} className="bg-slate-800 text-slate-300 rounded px-2.5 py-1">Ні</button>
+        <button type="button" onClick={onYes} className="bg-rose-600 text-white font-bold rounded px-2.5 py-1">{t("Так")}</button>
+        <button type="button" onClick={onNo} className="bg-slate-800 text-slate-300 rounded px-2.5 py-1">{t("Ні")}</button>
       </span>
     </div>
   );
@@ -119,7 +120,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       <div className="w-full sm:max-w-lg max-h-[85vh] overflow-y-auto bg-slate-900 border-t sm:border border-slate-700 rounded-t-2xl sm:rounded-2xl p-4" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-3">
           <span className="font-bold text-white">{title}</span>
-          <button type="button" onClick={onClose} aria-label="Закрити" className="text-slate-400">✕</button>
+          <button type="button" onClick={onClose} aria-label={t("Закрити")} className="text-slate-400">✕</button>
         </div>
         {children}
       </div>
@@ -130,10 +131,10 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 export function FormActions({ onSave, onCancel, onDelete, saveDisabled }: { onSave: () => void; onCancel: () => void; onDelete?: () => void; saveDisabled?: boolean }) {
   return (
     <div className="flex gap-2 pt-1">
-      <button type="button" disabled={saveDisabled} onClick={onSave} className="flex-1 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold rounded-lg py-2 text-xs">Зберегти</button>
-      <button type="button" onClick={onCancel} className="flex-1 bg-slate-800 text-slate-300 rounded-lg py-2 text-xs">Скасувати</button>
+      <button type="button" disabled={saveDisabled} onClick={onSave} className="flex-1 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold rounded-lg py-2 text-xs">{t("Зберегти")}</button>
+      <button type="button" onClick={onCancel} className="flex-1 bg-slate-800 text-slate-300 rounded-lg py-2 text-xs">{t("Скасувати")}</button>
       {onDelete && (
-        <button type="button" onClick={onDelete} aria-label="Видалити" className="px-3 bg-rose-950/60 text-rose-300 border border-rose-900 rounded-lg text-xs">🗑</button>
+        <button type="button" onClick={onDelete} aria-label={t("Видалити")} className="px-3 bg-rose-950/60 text-rose-300 border border-rose-900 rounded-lg text-xs">🗑</button>
       )}
     </div>
   );
