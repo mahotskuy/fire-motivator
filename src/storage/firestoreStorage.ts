@@ -2,7 +2,6 @@ import { doc, getDoc, setDoc, type Firestore } from "firebase/firestore";
 import { normalizeState } from "../domain/defaults";
 import type { AppState } from "../domain/types";
 import type { StateStorage } from "./StateStorage";
-import { localStorageStorage } from "./localStorageStorage";
 
 // Один документ на користувача: users/{uid}. Доступ обмежується правилами Firestore.
 export function createFirestoreStorage(db: Firestore, uid: string): StateStorage {
@@ -13,12 +12,9 @@ export function createFirestoreStorage(db: Firestore, uid: string): StateStorage
 
     async load(): Promise<AppState | null> {
       const snap = await getDoc(ref);
-      if (snap.exists()) return normalizeState(snap.data());
-
-      // Перший вхід: переносимо дані, збережені в цьому браузері
-      const local = await localStorageStorage.load();
-      if (local) await setDoc(ref, { ...local, updatedAt: new Date().toISOString() });
-      return local;
+      // Нового користувача немає в базі: застосунок почне з порожнього стану.
+      // Локальні дані браузера не переносимо, бо на спільному пристрої вони можуть бути чужими.
+      return snap.exists() ? normalizeState(snap.data()) : null;
     },
 
     async save(state: AppState): Promise<void> {

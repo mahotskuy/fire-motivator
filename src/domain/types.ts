@@ -113,4 +113,6 @@ export interface AppState {
   deposits: Deposit[];
   // Скільки вже вкладено в рік до першого внеску в застосунку: ключ — рік ("2026")
   priorInvested: Record<string, number>;
+  // false лише в нового користувача, поки він не пройшов перше налаштування
+  onboarded: boolean;
 }

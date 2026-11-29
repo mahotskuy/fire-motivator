@@ -7,8 +7,8 @@ export type SaveStatus = { kind: "idle" } | { kind: "saving" } | { kind: "saved"
 
 const SAVE_DEBOUNCE_MS = 400;
 
-export function useFireState(storage: StateStorage) {
-  const [state, setState] = useState<AppState>(createDefaultState);
+export function useFireState(storage: StateStorage, initial: () => AppState = createDefaultState) {
+  const [state, setState] = useState<AppState>(initial);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [status, setStatus] = useState<SaveStatus>({ kind: "idle" });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createDefaultState, normalizeState } from "./defaults";
+import { createDefaultState, createEmptyState, normalizeState } from "./defaults";
 import { FIRE_GOAL_ID, createFireGoal } from "./goals";
 import { buildSnapshot, isLegacySnapshot } from "./snapshots";
 import type { AppState } from "./types";
@@ -170,5 +170,28 @@ describe("normalizeState", () => {
   it("normalizeState_GenericAssetPointingToUnknownGoal_FallsBackToFire", () => {
     const state = { ...baseState(), genericAssets: [{ id: "x", name: "N", currency: "USD", amount: 1, goalId: "gone", createdAt: "c", updatedAt: "u" }] };
     expect(normalizeState(state).genericAssets[0].goalId).toBe(FIRE_GOAL_ID);
+  });
+});
+
+describe("new user state", () => {
+  it("createEmptyState_NewUser_HasNoSamplesAndNeedsOnboarding", () => {
+    const s = createEmptyState();
+    expect(s.onboarded).toBe(false);
+    expect(s.assets).toEqual([]);
+    expect(s.snapshots).toEqual([]);
+    expect(s.transactions).toEqual([]);
+    expect(s.goals.map((g) => g.id)).toEqual([FIRE_GOAL_ID]);
+  });
+
+  it("normalizeState_LegacySaveWithoutFlag_CountsAsOnboarded", () => {
+    expect(normalizeState({ assets: [] }).onboarded).toBe(true);
+  });
+
+  it("normalizeState_EmptyStateRoundTrip_StaysEmptyAndNotOnboarded", () => {
+    const restored = normalizeState(JSON.parse(JSON.stringify(createEmptyState())));
+    expect(restored.onboarded).toBe(false);
+    expect(restored.assets).toEqual([]);
+    expect(restored.snapshots).toEqual([]);
+    expect(restored.goals.map((g) => g.id)).toEqual([FIRE_GOAL_ID]);
   });
 });

@@ -15,11 +15,12 @@ import { ToastContainer, useToasts } from "./components/Toasts";
 import { calculateFractionalMonthsToTarget, getFireProgress, getFireRules, moveBillLevelTo } from "./domain/calc";
 import { LevelDialog } from "./components/LevelDialog";
 import type { FxCache } from "./domain/currency";
-import { normalizeState } from "./domain/defaults";
+import { createEmptyState, normalizeState } from "./domain/defaults";
 import { getYearInvested } from "./domain/deposits";
 import { buildLevels, getLevelProgress } from "./domain/levels";
 import type { AppState } from "./domain/types";
 import { computeWealth, getGoalBalance } from "./domain/wealth";
+import { OnboardingScreen } from "./components/OnboardingScreen";
 import { SignInScreen } from "./components/SignInScreen";
 import { db, isFirebaseConfigured } from "./firebase/client";
 import { useAuth } from "./hooks/useAuth";
@@ -134,17 +135,16 @@ export default function App() {
 
 function CloudDashboard({ uid, email, onSignOut }: { uid: string; email: string; onSignOut: () => void }) {
   const storage = useMemo(() => createFirestoreStorage(db!, uid), [uid]);
-  return <Dashboard storage={storage} account={{ email, uid, onSignOut }} />;
+  return <Dashboard storage={storage} initial={createEmptyState} account={{ email, onSignOut }} />;
 }
 
 interface Account {
   email: string;
-  uid: string;
   onSignOut: () => void;
 }
 
-function Dashboard({ storage, account }: { storage: StateStorage; account?: Account }) {
-  const { state, update, loaded, loadError, status } = useFireState(storage);
+function Dashboard({ storage, initial, account }: { storage: StateStorage; initial?: () => AppState; account?: Account }) {
+  const { state, update, loaded, loadError, status } = useFireState(storage, initial);
   const { toasts, notify } = useToasts();
   const setFx = useCallback((fx: FxCache) => update((s) => ({ ...s, fx })), [update]);
   const { status: fxStatus, refresh: refreshFx } = useFxRates(loaded, setFx);
@@ -187,12 +187,7 @@ function Dashboard({ storage, account }: { storage: StateStorage; account?: Acco
   if (loadError) {
     return (
       <div className="p-8 text-center text-sm text-rose-300 space-y-3">
-        <p>⚠️ Не вдалося завантажити дані з хмари (перевір правила Firestore та свій UID).</p>
-        {account && (
-          <p className="text-slate-400">
-            Твій UID: <code className="select-all text-slate-200">{account.uid}</code>
-          </p>
-        )}
+        <p>⚠️ Не вдалося завантажити дані з хмари. Перевір з'єднання та онови сторінку.</p>
         {account && (
           <button type="button" onClick={account.onSignOut} className="underline text-slate-300">
             Вийти
@@ -202,6 +197,16 @@ function Dashboard({ storage, account }: { storage: StateStorage; account?: Acco
     );
   }
   if (!loaded) return null;
+  if (!state.onboarded) {
+    return (
+      <OnboardingScreen
+        settings={state.settings}
+        email={account?.email}
+        onSignOut={account?.onSignOut}
+        onDone={(settings) => update((s) => ({ ...s, settings, onboarded: true }))}
+      />
+    );
+  }
 
   const patch = <K extends keyof AppState>(key: K, fn: (prev: AppState[K]) => AppState[K]) =>
     update((s) => ({ ...s, [key]: fn(s[key]) }));
@@ -247,9 +252,6 @@ function Dashboard({ storage, account }: { storage: StateStorage; account?: Acco
         {account && (
           <div className="flex flex-wrap justify-end items-center gap-3 text-[11px] text-slate-400">
             <span>{account.email}</span>
-            <span>
-              UID: <code className="select-all text-slate-300">{account.uid}</code>
-            </span>
             <button type="button" onClick={account.onSignOut} className="underline hover:text-slate-200">
               Вийти
             </button>

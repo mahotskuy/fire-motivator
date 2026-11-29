@@ -1,8 +1,20 @@
 # FIRE Motivator
 
-Personal dashboard for tracking progress to financial independence (FIRE): $1,000/month passive income, IBKR portfolio, wealth snapshots, side goals.
+Dashboard for tracking progress to financial independence (FIRE): target passive income, IBKR portfolio, wealth snapshots, side goals. Anyone can sign in with Google and gets their own private data.
 
-Vite + React + TypeScript + Tailwind. Data is stored in Firestore (`users/{uid}`) after Google sign-in when the `VITE_FIREBASE_*` variables are set (see `.env.example`; in GitHub: Settings → Secrets and variables → Actions → Variables). Without them the app falls back to browser `localStorage`. Rules: `firestore.rules`. Backlog: [docs/BACKLOG.md](docs/BACKLOG.md).
+Vite + React + TypeScript + Tailwind. Data is stored in Firestore (`users/{uid}`) after Google sign-in when the `VITE_FIREBASE_*` variables are set (see `.env.example`; in GitHub: Settings → Secrets and variables → Actions → Variables). Without them the app falls back to browser `localStorage`. Rules: `firestore.rules`.
+
+## Sharing the page with other people
+
+Every Google account gets its own document `users/{uid}`, and the rules let each user read and write only their own document. A new user starts with an empty dashboard and a short setup step (target income, monthly investment, age). Existing saves are treated as already set up.
+
+After merging, do this once in the [Firebase console](https://console.firebase.google.com/):
+
+1. Firestore Database → Rules → paste the contents of `firestore.rules` → Publish. Until then, everyone except you gets "could not load data".
+2. Authentication → Settings → Authorized domains: check that `mahotskuy.github.io` is listed (it already is if your own sign-in works).
+3. Optional: Authentication → Settings → User actions / quotas, and Google Cloud billing alerts, if you expect many users. The free Spark plan covers 50k reads and 20k writes per day.
+
+Then share the link `https://mahotskuy.github.io/fire-motivator/`. Users can back up their data with Export JSON in the Analytics tab. Backlog: [docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## Commands
 

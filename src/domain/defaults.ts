@@ -79,6 +79,21 @@ export function createDefaultState(): AppState {
     billLevelOrder: [...DEFAULT_BILL_LEVEL_ORDER],
     deposits: [],
     priorInvested: {},
+    onboarded: true,
+  };
+}
+
+// Порожній старт для нового користувача хмарної версії: без прикладів, з кроком першого налаштування
+export function createEmptyState(): AppState {
+  const sample = createDefaultState();
+  return {
+    ...sample,
+    settings: { ...sample.settings, planStartDate: new Date().toISOString().split("T")[0] },
+    assets: [],
+    snapshots: [],
+    goals: [createFireGoal()],
+    transactions: [],
+    onboarded: false,
   };
 }
 
@@ -256,6 +271,8 @@ export function normalizeState(parsed: unknown): AppState {
     billLevelOrder: normalizeBillLevelOrder(p.billLevelOrder),
     deposits: normalizeDeposits(p.deposits),
     priorInvested: normalizePriorInvested(p.priorInvested),
+    // Старі збереження не мають прапорця: їхні власники вже користуються застосунком
+    onboarded: p.onboarded !== false,
   };
 }
 
