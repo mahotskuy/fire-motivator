@@ -19,7 +19,7 @@ const FIELDS: { key: NumericKey; label: string; step: number; min: number; max?:
 ];
 
 const inputClass =
-  "w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-sm font-bold focus:outline-none";
+  "w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-base sm:text-sm font-bold focus:outline-none";
 
 export function SettingsPanel({ settings, retirementSummary, onChange }: Props) {
   // Чернетки дозволяють стирати поле під час набору, не застосовуючи мінімуми
@@ -76,7 +76,7 @@ export function SettingsPanel({ settings, retirementSummary, onChange }: Props) 
             type="date"
             value={settings.planStartDate}
             onChange={(e) => onChange({ ...settings, planStartDate: e.target.value })}
-            className={`${inputClass} text-xs text-slate-200`}
+            className={`${inputClass} sm:text-xs text-slate-200`}
           />
         </div>
       </div>
