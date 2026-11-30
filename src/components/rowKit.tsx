@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 /** Shared row-action UI: swipe (mobile), ⋮ menu (desktop), modal sheet, delete confirmation, add button. */
 
 export const formInput =
-  "w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none";
+  "w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-1.5 text-base sm:text-sm text-white focus:outline-none";
 export const formLabel = "block text-[10px] uppercase text-slate-500 mb-0.5";
 
 const MOBILE_QUERY = "(max-width: 639px)";
@@ -27,11 +27,20 @@ export function SwipeRow({ children, onEdit, onDelete, className = "" }: { child
   const width = ACTION_WIDTH * ((onEdit ? 1 : 0) + (onDelete ? 1 : 0));
   const [x, setX] = useState(0);
   const [drag, setDrag] = useState<{ px: number; x0: number } | null>(null);
+  // Actions stay untappable until the slide-open animation has finished: the ‹ arrow sits at the right edge,
+  // exactly where "Видалити" appears, so a quick second tap used to hit it by accident.
+  const [armed, setArmed] = useState(false);
+  const open = x !== 0;
+  useEffect(() => {
+    if (!open || drag) return setArmed(false);
+    const t = setTimeout(() => setArmed(true), 400);
+    return () => clearTimeout(t);
+  }, [open, drag]);
   if (!width) return <div className={className}>{children}</div>;
 
   return (
     <div className="relative overflow-hidden">
-      <div className="absolute inset-y-0 right-0 flex" style={{ width }}>
+      <div className={`absolute inset-y-0 right-0 flex ${armed ? "" : "pointer-events-none"}`} style={{ width }}>
         {onEdit && (
           <button type="button" onClick={() => { setX(0); onEdit(); }} className="flex-1 bg-sky-700 text-white text-xs font-bold">✏️<br />Змінити</button>
         )}
@@ -142,9 +151,25 @@ export function FormActions({ onSave, onCancel, onDelete, saveDisabled }: { onSa
 /** In-flow custom select: the options expand inside the form instead of a native popup (which mis-positions inside sheets). */
 export function Select({ value, options, onChange, className = "" }: { value: string; options: { value: string; label: string }[]; onChange: (v: string) => void; className?: string }) {
   const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const selected = options.find((o) => o.value === value);
+
+  // Collapse when focus/tap moves elsewhere. Pointer events (not blur): iOS Safari doesn't focus buttons on tap.
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: Event) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+    };
+  }, [open]);
+
   return (
-    <div className={className}>
+    <div ref={rootRef} className={className}>
       <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)} className={`${formInput} flex items-center justify-between text-left`}>
         <span className="truncate">{selected?.label ?? "—"}</span>
         <span className="text-slate-500 text-xs ml-2">{open ? "▲" : "▼"}</span>

@@ -15,7 +15,7 @@ interface Props {
 }
 
 const inputClass =
-  "bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none";
+  "bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-base sm:text-xs focus:outline-none";
 
 export function SnapshotsPanel({ state, totals, wealth, fxFresh, onChange, notify }: Props) {
   const { snapshots } = state;
@@ -91,7 +91,7 @@ export function SnapshotsPanel({ state, totals, wealth, fxFresh, onChange, notif
             <select
               value={baseline?.id ?? ""}
               onChange={(e) => setBaselineId(e.target.value)}
-              className="bg-slate-900 border border-slate-700 text-slate-200 rounded px-1.5 py-0.5 text-[11px] font-semibold focus:outline-none"
+              className="bg-slate-900 border border-slate-700 text-slate-200 rounded px-1.5 py-0.5 text-base sm:text-[11px] font-semibold focus:outline-none"
             >
               {snapshots.length === 0 && <option value="">Немає знімків</option>}
               {snapshots.map((s) => (
