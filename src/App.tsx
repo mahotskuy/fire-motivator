@@ -3,6 +3,8 @@ import { AssetsPanel } from "./components/AssetsPanel";
 import { CapitalCharts } from "./components/CapitalCharts";
 import { FireWidgets } from "./components/FireWidgets";
 import { GenericAssetsPanel } from "./components/GenericAssetsPanel";
+import { LedgerPanel } from "./components/LedgerPanel";
+import { depositEntries } from "./domain/ledger";
 import { DepositSheet } from "./components/DepositSheet";
 import { DepositsPanel } from "./components/DepositsPanel";
 import { AccountMenu } from "./components/AccountMenu";
@@ -335,13 +337,21 @@ function Dashboard({ storage, account }: { storage: StateStorage; account?: Acco
 
           <GenericAssetsPanel
             genericAssets={state.genericAssets}
+            ledger={state.ledger}
             goals={state.goals}
             fx={state.fx}
             fxStatus={fxStatus}
             onRefreshFx={() => void refreshFx()}
-            onChange={(fn) => patch("genericAssets", fn)}
+            onChange={(fn) =>
+              update((s) => {
+                const next = fn({ genericAssets: s.genericAssets, ledger: s.ledger });
+                return next.genericAssets === s.genericAssets && next.ledger === s.ledger ? s : { ...s, ...next };
+              })
+            }
             notify={notify}
           />
+
+          <LedgerPanel ledger={state.ledger} genericAssets={state.genericAssets} />
 
           <SnapshotsPanel
             state={state}
@@ -404,7 +414,13 @@ function Dashboard({ storage, account }: { storage: StateStorage; account?: Acco
             changeTab("assets");
           }}
           onCommit={(plan) => {
-            update((s) => ({ ...s, assets: plan.assets, genericAssets: plan.genericAssets, deposits: [plan.deposit, ...s.deposits] }));
+            update((s) => ({
+              ...s,
+              assets: plan.assets,
+              genericAssets: plan.genericAssets,
+              ledger: [...s.ledger, ...depositEntries(plan.deposit, plan.genericAssets)],
+              deposits: [plan.deposit, ...s.deposits],
+            }));
             notify("🚀 Внесок збережено!");
           }}
         />

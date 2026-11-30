@@ -23,8 +23,14 @@ export function useIsMobile() {
 const ACTION_WIDTH = 64;
 
 /** Swipe left to reveal Edit / Delete; tap toggles too. Pass only the actions that are allowed. */
-export function SwipeRow({ children, onEdit, onDelete, className = "" }: { children: ReactNode; onEdit?: () => void; onDelete?: () => void; className?: string }) {
-  const width = ACTION_WIDTH * ((onEdit ? 1 : 0) + (onDelete ? 1 : 0));
+export interface ExtraAction {
+  icon: string;
+  label: string;
+  onClick: () => void;
+}
+
+export function SwipeRow({ children, onEdit, onDelete, extras = [], className = "" }: { children: ReactNode; onEdit?: () => void; onDelete?: () => void; extras?: ExtraAction[]; className?: string }) {
+  const width = ACTION_WIDTH * ((onEdit ? 1 : 0) + (onDelete ? 1 : 0) + extras.length);
   const [x, setX] = useState(0);
   const [drag, setDrag] = useState<{ px: number; x0: number } | null>(null);
   if (!width) return <div className={className}>{children}</div>;
@@ -32,6 +38,9 @@ export function SwipeRow({ children, onEdit, onDelete, className = "" }: { child
   return (
     <div className="relative overflow-hidden">
       <div className="absolute inset-y-0 right-0 flex" style={{ width }}>
+        {extras.map((x) => (
+          <button key={x.label} type="button" onClick={() => { setX(0); x.onClick(); }} className="flex-1 bg-emerald-700 text-white text-xs font-bold">{x.icon}<br />{x.label}</button>
+        ))}
         {onEdit && (
           <button type="button" onClick={() => { setX(0); onEdit(); }} className="flex-1 bg-sky-700 text-white text-xs font-bold">✏️<br />Змінити</button>
         )}
@@ -64,9 +73,9 @@ export function SwipeRow({ children, onEdit, onDelete, className = "" }: { child
 export const SwipeHint = () => <span aria-hidden className="ml-2 text-slate-600 text-lg leading-none">‹</span>;
 
 /** ⋮ button with a small popover. */
-export function KebabMenu({ onEdit, onDelete }: { onEdit?: () => void; onDelete?: () => void }) {
+export function KebabMenu({ onEdit, onDelete, extras = [] }: { onEdit?: () => void; onDelete?: () => void; extras?: ExtraAction[] }) {
   const [open, setOpen] = useState(false);
-  if (!onEdit && !onDelete) return null;
+  if (!onEdit && !onDelete && !extras.length) return null;
   return (
     <span className="relative inline-block">
       <button type="button" aria-label="Дії" onClick={() => setOpen(true)} className="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 text-lg leading-none">⋮</button>
@@ -77,6 +86,9 @@ export function KebabMenu({ onEdit, onDelete }: { onEdit?: () => void; onDelete?
             {onEdit && (
               <button type="button" className="w-full text-left px-4 py-2.5 text-sm text-white hover:bg-slate-700" onClick={() => { setOpen(false); onEdit(); }}>✏️ Редагувати</button>
             )}
+            {extras.map((x) => (
+              <button key={x.label} type="button" className="w-full text-left px-4 py-2.5 text-sm text-emerald-300 hover:bg-slate-700" onClick={() => { setOpen(false); x.onClick(); }}>{x.icon} {x.label}</button>
+            ))}
             {onDelete && (
               <button type="button" className="w-full text-left px-4 py-2.5 text-sm text-rose-300 hover:bg-slate-700" onClick={() => { setOpen(false); onDelete(); }}>🗑 Видалити</button>
             )}
