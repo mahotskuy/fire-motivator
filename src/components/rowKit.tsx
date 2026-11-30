@@ -27,11 +27,20 @@ export function SwipeRow({ children, onEdit, onDelete, className = "" }: { child
   const width = ACTION_WIDTH * ((onEdit ? 1 : 0) + (onDelete ? 1 : 0));
   const [x, setX] = useState(0);
   const [drag, setDrag] = useState<{ px: number; x0: number } | null>(null);
+  // Actions stay untappable until the slide-open animation has finished: the ‹ arrow sits at the right edge,
+  // exactly where "Видалити" appears, so a quick second tap used to hit it by accident.
+  const [armed, setArmed] = useState(false);
+  const open = x !== 0;
+  useEffect(() => {
+    if (!open || drag) return setArmed(false);
+    const t = setTimeout(() => setArmed(true), 400);
+    return () => clearTimeout(t);
+  }, [open, drag]);
   if (!width) return <div className={className}>{children}</div>;
 
   return (
     <div className="relative overflow-hidden">
-      <div className="absolute inset-y-0 right-0 flex" style={{ width }}>
+      <div className={`absolute inset-y-0 right-0 flex ${armed ? "" : "pointer-events-none"}`} style={{ width }}>
         {onEdit && (
           <button type="button" onClick={() => { setX(0); onEdit(); }} className="flex-1 bg-sky-700 text-white text-xs font-bold">✏️<br />Змінити</button>
         )}
