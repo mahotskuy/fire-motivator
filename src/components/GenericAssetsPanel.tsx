@@ -46,7 +46,6 @@ export function GenericAssetsPanel({ genericAssets, ledger, goals, fx, fxStatus,
   };
   const extrasFor = (asset: GenericAsset): ExtraAction[] => [
     ...(genericAssets.length > 1 ? [{ icon: "⇄", label: "Переказ", onClick: () => setTransferFrom(asset.id) }] : []),
-    { icon: "🕘", label: "Історія", onClick: () => openSheet(asset.id, "history") },
   ];
   const goalName = (id: string) => goals.find((g) => g.id === id)?.name ?? "—";
 
@@ -108,8 +107,8 @@ export function GenericAssetsPanel({ genericAssets, ledger, goals, fx, fxStatus,
             Готівка, облігації та інші залишки без тікера. Кожен актив прив'язаний до однієї цілі; вартість у $ рахується за курсом.
           </p>
           <p className="text-xs text-slate-500 mt-0.5">
-            <span className="sm:hidden">Свайпни рядок вліво (або торкнись його), щоб змінити чи видалити</span>
-            <span className="hidden sm:inline">Натисни ⋮, щоб змінити чи видалити актив</span>
+            <span className="sm:hidden">Свайпни рядок вліво (або торкнись його), щоб переказати чи відкрити деталі</span>
+            <span className="hidden sm:inline">Натисни ⋮, щоб переказати чи відкрити деталі активу</span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
@@ -137,7 +136,7 @@ export function GenericAssetsPanel({ genericAssets, ledger, goals, fx, fxStatus,
         {genericAssets.length === 0 && <div className="py-4 text-center text-slate-500 text-xs">Ще немає інших активів</div>}
         {genericAssets.map((asset) => (
           <div key={asset.id} className="border-b border-slate-800/60">
-            <SwipeRow extras={extrasFor(asset)} onEdit={() => openSheet(asset.id)} onDelete={() => setConfirming(asset.id)} className="py-2.5 flex items-center">
+            <SwipeRow extras={extrasFor(asset)} editLabel="📄|Деталі" onEdit={() => openSheet(asset.id)} className="py-2.5 flex items-center">
               <span className="flex-1 flex items-center justify-between min-w-0 gap-2">
                 <span className="min-w-0">
                   <span className="block font-extrabold text-white truncate">{asset.name}</span>
@@ -183,7 +182,7 @@ export function GenericAssetsPanel({ genericAssets, ledger, goals, fx, fxStatus,
                 <td className="py-2.5 px-2 text-slate-300">{goalName(asset.goalId)}</td>
                 <td className="py-2.5 px-2 text-right font-bold text-white">{valueText(asset)}</td>
                 <td className="py-2.5 pl-2 text-right">
-                  <KebabMenu extras={extrasFor(asset)} onEdit={() => openSheet(asset.id)} onDelete={() => setConfirming(asset.id)} />
+                  <KebabMenu extras={extrasFor(asset)} editLabel="📄 Деталі" onEdit={() => openSheet(asset.id)} />
                 </td>
               </tr>
               {confirming === asset.id && (
@@ -201,7 +200,7 @@ export function GenericAssetsPanel({ genericAssets, ledger, goals, fx, fxStatus,
       </AddButton>
 
       {sheet && (
-        <Sheet title={current ? `✏️ ${current.name}` : "➕ Новий актив"} onClose={close}>
+        <Sheet title={current ? `📄 ${current.name}` : "➕ Новий актив"} onClose={close}>
           {current && (
             <div className="flex bg-slate-950 border border-slate-700 rounded-lg p-0.5 mb-3 text-xs font-bold" role="tablist">
               {(["data", "history"] as const).map((t) => (

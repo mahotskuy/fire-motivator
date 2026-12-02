@@ -29,7 +29,7 @@ export interface ExtraAction {
   onClick: () => void;
 }
 
-export function SwipeRow({ children, onEdit, onDelete, extras = [], className = "" }: { children: ReactNode; onEdit?: () => void; onDelete?: () => void; extras?: ExtraAction[]; className?: string }) {
+export function SwipeRow({ children, onEdit, onDelete, extras = [], editLabel = "✏️|Змінити", className = "" }: { children: ReactNode; onEdit?: () => void; onDelete?: () => void; extras?: ExtraAction[]; editLabel?: string; className?: string }) {
   const width = ACTION_WIDTH * ((onEdit ? 1 : 0) + (onDelete ? 1 : 0) + extras.length);
   const [x, setX] = useState(0);
   const [drag, setDrag] = useState<{ px: number; x0: number } | null>(null);
@@ -51,7 +51,7 @@ export function SwipeRow({ children, onEdit, onDelete, extras = [], className = 
           <button key={x.label} type="button" onClick={() => { setX(0); x.onClick(); }} className="flex-1 bg-emerald-700 text-white text-xs font-bold">{x.icon}<br />{x.label}</button>
         ))}
         {onEdit && (
-          <button type="button" onClick={() => { setX(0); onEdit(); }} className="flex-1 bg-sky-700 text-white text-xs font-bold">✏️<br />Змінити</button>
+          <button type="button" onClick={() => { setX(0); onEdit(); }} className="flex-1 bg-sky-700 text-white text-xs font-bold">{editLabel.split("|")[0]}<br />{editLabel.split("|")[1]}</button>
         )}
         {onDelete && (
           <button type="button" onClick={() => { setX(0); onDelete(); }} className="flex-1 bg-rose-700 text-white text-xs font-bold">🗑<br />Видалити</button>
@@ -82,7 +82,7 @@ export function SwipeRow({ children, onEdit, onDelete, extras = [], className = 
 export const SwipeHint = () => <span aria-hidden className="ml-2 text-slate-600 text-lg leading-none">‹</span>;
 
 /** ⋮ button with a small popover. */
-export function KebabMenu({ onEdit, onDelete, extras = [] }: { onEdit?: () => void; onDelete?: () => void; extras?: ExtraAction[] }) {
+export function KebabMenu({ onEdit, onDelete, extras = [], editLabel = "✏️ Редагувати" }: { onEdit?: () => void; onDelete?: () => void; extras?: ExtraAction[]; editLabel?: string }) {
   const [open, setOpen] = useState(false);
   if (!onEdit && !onDelete && !extras.length) return null;
   return (
@@ -93,7 +93,7 @@ export function KebabMenu({ onEdit, onDelete, extras = [] }: { onEdit?: () => vo
           <span className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
           <span className="absolute right-0 top-9 z-50 w-40 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl overflow-hidden text-left block">
             {onEdit && (
-              <button type="button" className="w-full text-left px-4 py-2.5 text-sm text-white hover:bg-slate-700" onClick={() => { setOpen(false); onEdit(); }}>✏️ Редагувати</button>
+              <button type="button" className="w-full text-left px-4 py-2.5 text-sm text-white hover:bg-slate-700" onClick={() => { setOpen(false); onEdit(); }}>{editLabel}</button>
             )}
             {extras.map((x) => (
               <button key={x.label} type="button" className="w-full text-left px-4 py-2.5 text-sm text-emerald-300 hover:bg-slate-700" onClick={() => { setOpen(false); x.onClick(); }}>{x.icon} {x.label}</button>
