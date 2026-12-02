@@ -5,8 +5,9 @@ import type { FireRules } from "../domain/calc";
 import { buildCapitalHistory, buildPlanHistory, type CapitalPeriod, type CapitalScope } from "../domain/capitalHistory";
 import type { ScaleMode } from "../domain/chartScale";
 import { localDateString } from "../domain/deposits";
+import { buildGoalHistory, getGoalSlices, sumSelectedGoals, type GoalSlice } from "../domain/goalCapital";
 import { signedUsd, usd } from "../domain/format";
-import type { Asset, Snapshot } from "../domain/types";
+import type { AppState, Asset, Snapshot } from "../domain/types";
 import type { Wealth } from "../domain/wealth";
 import { TimeChart } from "./TimeChart";
 
@@ -90,12 +91,13 @@ interface Props {
   snapshots: Snapshot[];
   wealth: Wealth;
   assets: Asset[];
+  goalState: Pick<AppState, "assets" | "genericAssets" | "fx" | "goals">;
   rules: FireRules;
   onOpenSnapshots: () => void;
 }
 
 /** Графіки вкладки Analytics: капітал і вкладене, FIRE-капітал проти плану, розподіл ETF. Період і шкала спільні. */
-export function CapitalCharts({ snapshots, wealth, assets, rules, onOpenSnapshots }: Props) {
+export function CapitalCharts({ snapshots, wealth, assets, goalState, rules, onOpenSnapshots }: Props) {
   const [period, setPeriod] = useState<CapitalPeriod>("all");
   const [scale, setScale] = useState<ScaleMode>("auto");
   const [scope, setScope] = useState<CapitalScope>("wealth");
@@ -197,8 +199,89 @@ export function CapitalCharts({ snapshots, wealth, assets, rules, onOpenSnapshot
         </p>
       )}
 
+      <GoalCapital snapshots={snapshots} goalState={goalState} period={period} scale={scale} today={today} />
+
       <EtfAllocation slices={allocation} />
     </div>
+  );
+}
+
+function GoalCapital({
+  snapshots,
+  goalState,
+  period,
+  scale,
+  today,
+}: {
+  snapshots: Snapshot[];
+  goalState: Props["goalState"];
+  period: CapitalPeriod;
+  scale: ScaleMode;
+  today: string;
+}) {
+  // Порожній набір = усі цілі; чіпи вмикаються незалежно, тож можна дивитись кілька цілей разом
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const slices = useMemo(() => getGoalSlices(goalState), [goalState.assets, goalState.genericAssets, goalState.fx, goalState.goals]);
+  // Видалена ціль не має лишатись у виборі невидимою
+  const active = useMemo(() => new Set([...selected].filter((id) => slices.some((s) => s.id === id))), [selected, slices]);
+  const total = sumSelectedGoals(slices, active);
+  const points = useMemo(() => buildGoalHistory(snapshots, total, active, period, today), [snapshots, total, active, period, today]);
+  const last = points[points.length - 1];
+  const first = points[0];
+  const change = last && first && points.length > 1 ? last.total - first.total : null;
+
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const label = active.size === 0 ? "усі цілі" : `${active.size} з ${slices.length} цілей`;
+
+  return (
+    <Card title="🎯 Статки по цілях" subtitle={`Обери одну чи кілька цілей — сума і графік покажуть лише їх (зараз: ${label}).`}>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Цілі">
+        <GoalChip label="Усі" value={sumSelectedGoals(slices, new Set())} pressed={active.size === 0} onClick={() => setSelected(new Set())} />
+        {slices.map((s: GoalSlice) => (
+          <GoalChip key={s.id} label={s.name} value={s.value} pressed={active.has(s.id)} onClick={() => toggle(s.id)} />
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        <Stat label={active.size === 0 ? "Сума всіх цілей" : "Сума вибраних цілей"} value={total === null ? "—" : money(total)} />
+        <Stat label="Зміна за період" value={change === null ? "—" : delta(change)} tone={change === null ? undefined : tone(change)} />
+      </div>
+      {total === null && <p className="text-[11px] text-amber-300">Немає курсу валюти для інших активів у вибраних цілях — суму не можна порахувати.</p>}
+      {points.length === 0 ? (
+        <Empty>У цьому періоді немає даних по цілях. Зроби знімок статків.</Empty>
+      ) : (
+        <TimeChart
+          points={points}
+          scale={scale}
+          ariaLabel="Сума активів у вибраних цілях за періодом"
+          series={[{ key: "total", label: "Сума", short: "Сума", color: CAPITAL }]}
+          fills={[{ from: "base", to: "total", color: CAPITAL, opacity: 0.25 }]}
+        />
+      )}
+    </Card>
+  );
+}
+
+function GoalChip({ label, value, pressed, onClick }: { label: string; value: number | null; pressed: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs transition min-w-0 ${
+        pressed ? "bg-sky-950/70 border-sky-500 text-white" : "bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600"
+      }`}
+    >
+      <span aria-hidden className={`h-3.5 w-3.5 rounded border grid place-items-center text-[10px] leading-none ${pressed ? "bg-sky-500 border-sky-500 text-slate-950" : "border-slate-600"}`}>
+        {pressed ? "✓" : ""}
+      </span>
+      <span className="font-bold truncate">{label}</span>
+      <span className="tabular-nums text-slate-400">{value === null ? "—" : money(value)}</span>
+    </button>
   );
 }
 

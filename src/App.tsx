@@ -274,6 +274,7 @@ function Dashboard({ storage, account }: { storage: StateStorage; account?: Acco
             snapshots={state.snapshots}
             wealth={wealth}
             assets={state.assets}
+            goalState={state}
             rules={rules}
             onOpenSnapshots={() => changeTab("assets")}
           />
