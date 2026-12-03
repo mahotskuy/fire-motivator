@@ -23,8 +23,14 @@ export function useIsMobile() {
 const ACTION_WIDTH = 64;
 
 /** Swipe left to reveal Edit / Delete; tap toggles too. Pass only the actions that are allowed. */
-export function SwipeRow({ children, onEdit, onDelete, className = "" }: { children: ReactNode; onEdit?: () => void; onDelete?: () => void; className?: string }) {
-  const width = ACTION_WIDTH * ((onEdit ? 1 : 0) + (onDelete ? 1 : 0));
+export interface ExtraAction {
+  icon: string;
+  label: string;
+  onClick: () => void;
+}
+
+export function SwipeRow({ children, onEdit, onDelete, extras = [], editLabel = "✏️|Змінити", className = "" }: { children: ReactNode; onEdit?: () => void; onDelete?: () => void; extras?: ExtraAction[]; editLabel?: string; className?: string }) {
+  const width = ACTION_WIDTH * ((onEdit ? 1 : 0) + (onDelete ? 1 : 0) + extras.length);
   const [x, setX] = useState(0);
   const [drag, setDrag] = useState<{ px: number; x0: number } | null>(null);
   // Actions stay untappable until the slide-open animation has finished: the ‹ arrow sits at the right edge,
@@ -41,8 +47,11 @@ export function SwipeRow({ children, onEdit, onDelete, className = "" }: { child
   return (
     <div className="relative overflow-hidden">
       <div className={`absolute inset-y-0 right-0 flex ${armed ? "" : "pointer-events-none"}`} style={{ width }}>
+        {extras.map((x) => (
+          <button key={x.label} type="button" onClick={() => { setX(0); x.onClick(); }} className="flex-1 bg-emerald-700 text-white text-xs font-bold">{x.icon}<br />{x.label}</button>
+        ))}
         {onEdit && (
-          <button type="button" onClick={() => { setX(0); onEdit(); }} className="flex-1 bg-sky-700 text-white text-xs font-bold">✏️<br />Змінити</button>
+          <button type="button" onClick={() => { setX(0); onEdit(); }} className="flex-1 bg-sky-700 text-white text-xs font-bold">{editLabel.split("|")[0]}<br />{editLabel.split("|")[1]}</button>
         )}
         {onDelete && (
           <button type="button" onClick={() => { setX(0); onDelete(); }} className="flex-1 bg-rose-700 text-white text-xs font-bold">🗑<br />Видалити</button>
@@ -73,9 +82,9 @@ export function SwipeRow({ children, onEdit, onDelete, className = "" }: { child
 export const SwipeHint = () => <span aria-hidden className="ml-2 text-slate-600 text-lg leading-none">‹</span>;
 
 /** ⋮ button with a small popover. */
-export function KebabMenu({ onEdit, onDelete }: { onEdit?: () => void; onDelete?: () => void }) {
+export function KebabMenu({ onEdit, onDelete, extras = [], editLabel = "✏️ Редагувати" }: { onEdit?: () => void; onDelete?: () => void; extras?: ExtraAction[]; editLabel?: string }) {
   const [open, setOpen] = useState(false);
-  if (!onEdit && !onDelete) return null;
+  if (!onEdit && !onDelete && !extras.length) return null;
   return (
     <span className="relative inline-block">
       <button type="button" aria-label="Дії" onClick={() => setOpen(true)} className="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 text-lg leading-none">⋮</button>
@@ -84,8 +93,11 @@ export function KebabMenu({ onEdit, onDelete }: { onEdit?: () => void; onDelete?
           <span className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
           <span className="absolute right-0 top-9 z-50 w-40 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl overflow-hidden text-left block">
             {onEdit && (
-              <button type="button" className="w-full text-left px-4 py-2.5 text-sm text-white hover:bg-slate-700" onClick={() => { setOpen(false); onEdit(); }}>✏️ Редагувати</button>
+              <button type="button" className="w-full text-left px-4 py-2.5 text-sm text-white hover:bg-slate-700" onClick={() => { setOpen(false); onEdit(); }}>{editLabel}</button>
             )}
+            {extras.map((x) => (
+              <button key={x.label} type="button" className="w-full text-left px-4 py-2.5 text-sm text-emerald-300 hover:bg-slate-700" onClick={() => { setOpen(false); x.onClick(); }}>{x.icon} {x.label}</button>
+            ))}
             {onDelete && (
               <button type="button" className="w-full text-left px-4 py-2.5 text-sm text-rose-300 hover:bg-slate-700" onClick={() => { setOpen(false); onDelete(); }}>🗑 Видалити</button>
             )}

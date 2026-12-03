@@ -1,5 +1,6 @@
 import { FOREIGN_CURRENCIES, isCurrency, type FxCache, type FxRates } from "./currency";
 import { FIRE_GOAL_ID, createFireGoal } from "./goals";
+import { ensureInitialEntries, normalizeLedger } from "./ledger";
 import type { Asset, AppState, Deposit, DepositItem, GenericAsset, Goal, Transaction } from "./types";
 
 export interface BillLevel {
@@ -79,6 +80,7 @@ export function createDefaultState(): AppState {
     billLevelOrder: [...DEFAULT_BILL_LEVEL_ORDER],
     deposits: [],
     priorInvested: {},
+    ledger: [],
   };
 }
 
@@ -238,6 +240,8 @@ export function normalizeState(parsed: unknown): AppState {
   const s = (p.settings ?? {}) as Record<string, unknown>;
   const goals = normalizeGoals(p.goals, defaults.goals);
 
+  const genericAssets = normalizeGenericAssets(p.genericAssets, goals);
+
   return {
     settings: {
       targetMonthlyPassive: Number(s.targetMonthlyPassive) || 1000,
@@ -248,7 +252,8 @@ export function normalizeState(parsed: unknown): AppState {
       planStartDate: typeof s.planStartDate === "string" && s.planStartDate ? s.planStartDate : "2024-01-01",
     },
     assets: normalizeStocks(p.assets, goals, defaults.assets),
-    genericAssets: normalizeGenericAssets(p.genericAssets, goals),
+    genericAssets,
+    ledger: ensureInitialEntries(genericAssets, normalizeLedger(p.ledger)),
     snapshots: Array.isArray(p.snapshots) ? (p.snapshots as AppState["snapshots"]) : defaults.snapshots,
     goals,
     transactions: normalizeTransactions(p.transactions, goals, defaults.transactions),
