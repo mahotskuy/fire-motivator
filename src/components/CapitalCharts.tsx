@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { getEtfAllocation } from "../domain/allocation";
 import type { FireRules } from "../domain/calc";
@@ -239,7 +239,7 @@ function GoalCapital({
   const label = active.size === 0 ? "усі цілі" : `${active.size} з ${slices.length} цілей`;
 
   return (
-    <Card title="🎯 Статки по цілях" subtitle={`Клік по цілі — лише вона; чекбокс — додати ціль до вибраних. Сума і графік покажуть лише вибрані (зараз: ${label}).`}>
+    <Card title="🎯 Статки по цілях" subtitle={`Клік по цілі — лише вона; Ctrl/Cmd-клік або довге натискання — додати до вибраних. Сума і графік покажуть лише вибрані (зараз: ${label}).`}>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Цілі">
         <GoalChip label="Усі" value={sumSelectedGoals(slices, new Set())} pressed={active.size === 0} onSolo={() => setSelected(new Set())} />
         {slices.map((s: GoalSlice) => (
@@ -266,7 +266,9 @@ function GoalCapital({
   );
 }
 
-// Клік по назві — лише ця ціль; клік по чекбоксу — додати чи прибрати ціль з уже вибраних
+const LONG_PRESS_MS = 450;
+
+// Клік — лише ця ціль; Ctrl/Cmd/Shift-клік або довге натискання на телефоні — додати чи прибрати ціль з вибраних
 function GoalChip({
   label,
   value,
@@ -280,30 +282,38 @@ function GoalChip({
   onSolo: () => void;
   onToggle?: () => void;
 }) {
-  const box = `h-4 w-4 rounded border grid place-items-center text-[10px] leading-none ${pressed ? "bg-sky-500 border-sky-500 text-slate-950" : "border-slate-600"}`;
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const longPressed = useRef(false);
+  const cancel = () => clearTimeout(timer.current);
+
   return (
-    <div
-      className={`flex items-stretch rounded-xl border text-xs transition min-w-0 ${
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onPointerDown={() => {
+        longPressed.current = false;
+        if (!onToggle) return;
+        timer.current = setTimeout(() => {
+          longPressed.current = true;
+          onToggle();
+        }, LONG_PRESS_MS);
+      }}
+      onPointerUp={cancel}
+      onPointerLeave={cancel}
+      onPointerCancel={cancel}
+      onContextMenu={(e) => onToggle && e.preventDefault()}
+      onClick={(e) => {
+        if (longPressed.current) return;
+        if (onToggle && (e.ctrlKey || e.metaKey || e.shiftKey)) onToggle();
+        else onSolo();
+      }}
+      className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs transition min-w-0 select-none ${
         pressed ? "bg-sky-950/70 border-sky-500 text-white" : "bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600"
       }`}
     >
-      {onToggle && (
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={pressed}
-          aria-label={`Додати чи прибрати ціль «${label}»`}
-          onClick={onToggle}
-          className="pl-3 pr-1.5 py-1.5 grid place-items-center"
-        >
-          <span aria-hidden className={box}>{pressed ? "✓" : ""}</span>
-        </button>
-      )}
-      <button type="button" aria-pressed={pressed} onClick={onSolo} className={`flex items-center gap-2 py-1.5 pr-3 min-w-0 ${onToggle ? "" : "pl-3"}`}>
-        <span className="font-bold truncate">{label}</span>
-        <span className="tabular-nums text-slate-400">{value === null ? "—" : money(value)}</span>
-      </button>
-    </div>
+      <span className="font-bold truncate">{label}</span>
+      <span className="tabular-nums text-slate-400">{value === null ? "—" : money(value)}</span>
+    </button>
   );
 }
 
