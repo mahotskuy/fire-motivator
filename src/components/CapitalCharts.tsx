@@ -239,11 +239,11 @@ function GoalCapital({
   const label = active.size === 0 ? "усі цілі" : `${active.size} з ${slices.length} цілей`;
 
   return (
-    <Card title="🎯 Статки по цілях" subtitle={`Обери одну чи кілька цілей — сума і графік покажуть лише їх (зараз: ${label}).`}>
+    <Card title="🎯 Статки по цілях" subtitle={`Клік по цілі — лише вона; чекбокс — додати ціль до вибраних. Сума і графік покажуть лише вибрані (зараз: ${label}).`}>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Цілі">
-        <GoalChip label="Усі" value={sumSelectedGoals(slices, new Set())} pressed={active.size === 0} onClick={() => setSelected(new Set())} />
+        <GoalChip label="Усі" value={sumSelectedGoals(slices, new Set())} pressed={active.size === 0} onSolo={() => setSelected(new Set())} />
         {slices.map((s: GoalSlice) => (
-          <GoalChip key={s.id} label={s.name} value={s.value} pressed={active.has(s.id)} onClick={() => toggle(s.id)} />
+          <GoalChip key={s.id} label={s.name} value={s.value} pressed={active.has(s.id)} onSolo={() => setSelected(new Set([s.id]))} onToggle={() => toggle(s.id)} />
         ))}
       </div>
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
@@ -266,67 +266,43 @@ function GoalCapital({
   );
 }
 
-function GoalChip({ label, value, pressed, onClick }: { label: string; value: number | null; pressed: boolean; onClick: () => void }) {
+// Клік по назві — лише ця ціль; клік по чекбоксу — додати чи прибрати ціль з уже вибраних
+function GoalChip({
+  label,
+  value,
+  pressed,
+  onSolo,
+  onToggle,
+}: {
+  label: string;
+  value: number | null;
+  pressed: boolean;
+  onSolo: () => void;
+  onToggle?: () => void;
+}) {
+  const box = `h-4 w-4 rounded border grid place-items-center text-[10px] leading-none ${pressed ? "bg-sky-500 border-sky-500 text-slate-950" : "border-slate-600"}`;
   return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={onClick}
-      className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs transition min-w-0 ${
+    <div
+      className={`flex items-stretch rounded-xl border text-xs transition min-w-0 ${
         pressed ? "bg-sky-950/70 border-sky-500 text-white" : "bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600"
       }`}
     >
-      <span aria-hidden className={`h-3.5 w-3.5 rounded border grid place-items-center text-[10px] leading-none ${pressed ? "bg-sky-500 border-sky-500 text-slate-950" : "border-slate-600"}`}>
-        {pressed ? "✓" : ""}
-      </span>
-      <span className="font-bold truncate">{label}</span>
-      <span className="tabular-nums text-slate-400">{value === null ? "—" : money(value)}</span>
-    </button>
-  );
-}
-
-function EtfAllocation({ slices }: { slices: ReturnType<typeof getEtfAllocation> }) {
-  // Понад MAX_SLICES позицій складаються в «Інші», щоб кольори лишались розрізненими
-  const shown = slices.length > MAX_SLICES ? slices.slice(0, MAX_SLICES - 1) : slices;
-  const rest = slices.slice(shown.length);
-  const rows = [
-    ...shown.map((s, i) => ({ name: s.ticker, value: s.value, share: s.share, color: PALETTE[i] })),
-    ...(rest.length
-      ? [{ name: `Інші (${rest.length})`, value: rest.reduce((a, s) => a + s.value, 0), share: rest.reduce((a, s) => a + s.share, 0), color: "#64748b" }]
-      : []),
-  ];
-  const total = slices.reduce((a, s) => a + s.value, 0);
-
-  return (
-    <Card title="🧩 Розподіл ETF" subtitle={`Частки позицій за ринковою вартістю · разом ${money(total)}`}>
-      {rows.length === 0 ? (
-        <Empty>Ще немає позицій в акціях.</Empty>
-      ) : (
-        <>
-          <div className="flex gap-0.5 h-8 rounded-lg overflow-hidden" role="img" aria-label={rows.map((r) => `${r.name} ${Math.round(r.share * 100)}%`).join(", ")}>
-            {rows.map((r) => (
-              <div
-                key={r.name}
-                title={`${r.name}: ${money(r.value)} (${Math.round(r.share * 100)}%)`}
-                className="flex items-center pl-2 text-[11px] font-bold text-white whitespace-nowrap overflow-hidden"
-                style={{ flex: `${r.share} 1 0`, background: r.color, minWidth: 3 }}
-              >
-                {r.share >= 0.1 ? `${Math.round(r.share * 100)}%` : ""}
-              </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1.5 text-xs tabular-nums">
-            {rows.map((r) => (
-              <div key={r.name} className="grid grid-cols-[10px_1fr_auto_3rem] items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-sm" style={{ background: r.color }} />
-                <span className="text-slate-200 font-semibold truncate">{r.name}</span>
-                <span className="text-slate-100">{money(r.value)}</span>
-                <span className="text-slate-400 text-right">{Math.round(r.share * 100)}%</span>
-              </div>
-            ))}
-          </div>
-        </>
+      {onToggle && (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={pressed}
+          aria-label={`Додати чи прибрати ціль «${label}»`}
+          onClick={onToggle}
+          className="pl-3 pr-1.5 py-1.5 grid place-items-center"
+        >
+          <span aria-hidden className={box}>{pressed ? "✓" : ""}</span>
+        </button>
       )}
-    </Card>
+      <button type="button" aria-pressed={pressed} onClick={onSolo} className={`flex items-center gap-2 py-1.5 pr-3 min-w-0 ${onToggle ? "" : "pl-3"}`}>
+        <span className="font-bold truncate">{label}</span>
+        <span className="tabular-nums text-slate-400">{value === null ? "—" : money(value)}</span>
+      </button>
+    </div>
   );
 }
