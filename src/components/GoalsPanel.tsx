@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { getGoalProgress } from "../domain/calc";
 import { newId } from "../domain/genericAssets";
-import { canDeleteGoal, canEditGoal } from "../domain/goals";
+import { canDeleteGoal, canEditGoal, collectTags, formatTags, parseTags } from "../domain/goals";
 import type { Asset, GenericAsset, Goal, Transaction } from "../domain/types";
 import { AddButton, DeleteConfirm, FormActions, KebabMenu, Sheet, SwipeRow, formInput, formLabel, useIsMobile } from "./rowKit";
 import type { Notify } from "./Toasts";
@@ -32,6 +32,10 @@ export function GoalsPanel({
   const mobile = useIsMobile();
   const [sheet, setSheet] = useState<string | "add" | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const allTags = collectTags(goals);
+  const activeTag = tagFilter && allTags.includes(tagFilter) ? tagFilter : null;
+  const visibleGoals = activeTag ? goals.filter((g) => g.tags?.includes(activeTag)) : goals;
   const current = goals.find((g) => g.id === sheet);
   const close = () => setSheet(null);
 
@@ -49,7 +53,7 @@ export function GoalsPanel({
       return;
     }
     const targetDate = v.date || "2027-12-31";
-    onGoalsChange((list) => list.map((g) => (g.id === goal.id ? { ...g, name: newName, targetAmount, targetDate } : g)));
+    onGoalsChange((list) => list.map((g) => (g.id === goal.id ? { ...g, name: newName, targetAmount, targetDate, tags: parseTags(v.tags) } : g)));
     if (newName !== goal.name) {
       onTransactionsChange((list) => list.map((t) => (t.goalId === goal.id ? { ...t, goalName: newName } : t)));
     }
@@ -68,7 +72,7 @@ export function GoalsPanel({
       notify("⚠️ Ціль з такою назвою вже існує!", "amber");
       return;
     }
-    onGoalsChange((list) => [...list, { id: newId("goal"), name: newName, targetAmount, targetDate: v.date || "2027-12-31" }]);
+    onGoalsChange((list) => [...list, { id: newId("goal"), name: newName, targetAmount, targetDate: v.date || "2027-12-31", tags: parseTags(v.tags) }]);
     notify(`🎯 Ціль "${newName}" додано та збережено!`, "indigo");
     close();
   };
@@ -110,8 +114,21 @@ export function GoalsPanel({
           <span className="hidden sm:inline">Натисни ⋮, щоб змінити чи видалити ціль</span>
         </p>
 
+        {allTags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mb-4" role="group" aria-label="Фільтр за хештегами">
+            {allTags.map((t) => (
+              <TagChip key={t} tag={t} active={activeTag === t} onClick={() => setTagFilter(activeTag === t ? null : t)} />
+            ))}
+            {activeTag && (
+              <button type="button" onClick={() => setTagFilter(null)} className="text-[11px] text-slate-400 hover:text-slate-200 px-1">
+                ✕ скинути
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {goals.map((g) => {
+          {visibleGoals.map((g) => {
             const saved = balances[g.id];
             const target = g.builtIn ? targetFireCapital : g.targetAmount;
             const p = getGoalProgress({ ...g, targetAmount: target }, saved ?? 0);
@@ -132,6 +149,13 @@ export function GoalsPanel({
                       )}
                     </div>
                   </div>
+                  {!!g.tags?.length && (
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {g.tags.map((t) => (
+                        <TagChip key={t} tag={t} active={activeTag === t} onClick={() => setTagFilter(activeTag === t ? null : t)} />
+                      ))}
+                    </div>
+                  )}
                   <div className="text-lg font-extrabold text-indigo-400 my-1.5">
                     {saved === null ? (
                       <span className="text-amber-400" title="Курс недоступний">—</span>
@@ -183,7 +207,7 @@ export function GoalsPanel({
           {current ? (
             <GoalForm
               key={current.id}
-              initial={{ name: current.name, amount: String(current.targetAmount), date: current.targetDate }}
+              initial={{ name: current.name, amount: String(current.targetAmount), date: current.targetDate, tags: formatTags(current.tags) }}
               onSubmit={(v) => saveEdit(current, v)}
               onCancel={close}
               onDelete={() => {
@@ -192,7 +216,7 @@ export function GoalsPanel({
               }}
             />
           ) : (
-            <GoalForm initial={{ name: "", amount: "", date: "2027-12-31" }} onSubmit={add} onCancel={close} />
+            <GoalForm initial={{ name: "", amount: "", date: "2027-12-31", tags: "" }} onSubmit={add} onCancel={close} />
           )}
         </Sheet>
       )}
@@ -204,6 +228,20 @@ interface GoalValues {
   name: string;
   amount: string;
   date: string;
+  tags: string;
+}
+
+function TagChip({ tag, active, onClick }: { tag: string; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`text-[11px] px-2 py-0.5 rounded-full border transition-colors ${active ? "bg-indigo-500/20 border-indigo-400 text-indigo-200" : "bg-slate-800/60 border-slate-700 text-indigo-300 hover:border-indigo-500"}`}
+    >
+      #{tag}
+    </button>
+  );
 }
 
 function GoalForm({ initial, onSubmit, onCancel, onDelete }: { initial: GoalValues; onSubmit: (v: GoalValues) => void; onCancel: () => void; onDelete?: () => void }) {
@@ -224,6 +262,11 @@ function GoalForm({ initial, onSubmit, onCancel, onDelete }: { initial: GoalValu
           <input type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} className={formInput} />
         </label>
       </div>
+      <label className="block">
+        <span className={formLabel}>Хештеги</span>
+        <input type="text" placeholder="#авто #2027 #сім'я" value={v.tags} onChange={(e) => setV({ ...v, tags: e.target.value })} className={formInput} />
+      </label>
+      {!!parseTags(v.tags).length && <div className="flex flex-wrap gap-1">{parseTags(v.tags).map((t) => <span key={t} className="text-[11px] px-2 py-0.5 rounded-full bg-slate-800/60 border border-slate-700 text-indigo-300">#{t}</span>)}</div>}
       <FormActions onSave={() => onSubmit(v)} onCancel={onCancel} onDelete={onDelete} />
     </div>
   );
