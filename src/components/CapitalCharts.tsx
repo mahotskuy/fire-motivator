@@ -306,3 +306,49 @@ function GoalChip({
     </div>
   );
 }
+
+function EtfAllocation({ slices }: { slices: ReturnType<typeof getEtfAllocation> }) {
+  // Понад MAX_SLICES позицій складаються в «Інші», щоб кольори лишались розрізненими
+  const shown = slices.length > MAX_SLICES ? slices.slice(0, MAX_SLICES - 1) : slices;
+  const rest = slices.slice(shown.length);
+  const rows = [
+    ...shown.map((s, i) => ({ name: s.ticker, value: s.value, share: s.share, color: PALETTE[i] })),
+    ...(rest.length
+      ? [{ name: `Інші (${rest.length})`, value: rest.reduce((a, s) => a + s.value, 0), share: rest.reduce((a, s) => a + s.share, 0), color: "#64748b" }]
+      : []),
+  ];
+  const total = slices.reduce((a, s) => a + s.value, 0);
+
+  return (
+    <Card title="🧩 Розподіл ETF" subtitle={`Частки позицій за ринковою вартістю · разом ${money(total)}`}>
+      {rows.length === 0 ? (
+        <Empty>Ще немає позицій в акціях.</Empty>
+      ) : (
+        <>
+          <div className="flex gap-0.5 h-8 rounded-lg overflow-hidden" role="img" aria-label={rows.map((r) => `${r.name} ${Math.round(r.share * 100)}%`).join(", ")}>
+            {rows.map((r) => (
+              <div
+                key={r.name}
+                title={`${r.name}: ${money(r.value)} (${Math.round(r.share * 100)}%)`}
+                className="flex items-center pl-2 text-[11px] font-bold text-white whitespace-nowrap overflow-hidden"
+                style={{ flex: `${r.share} 1 0`, background: r.color, minWidth: 3 }}
+              >
+                {r.share >= 0.1 ? `${Math.round(r.share * 100)}%` : ""}
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1.5 text-xs tabular-nums">
+            {rows.map((r) => (
+              <div key={r.name} className="grid grid-cols-[10px_1fr_auto_3rem] items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm" style={{ background: r.color }} />
+                <span className="text-slate-200 font-semibold truncate">{r.name}</span>
+                <span className="text-slate-100">{money(r.value)}</span>
+                <span className="text-slate-400 text-right">{Math.round(r.share * 100)}%</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}
