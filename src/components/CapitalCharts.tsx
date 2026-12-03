@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { getEtfAllocation } from "../domain/allocation";
 import type { FireRules } from "../domain/calc";
@@ -239,11 +239,11 @@ function GoalCapital({
   const label = active.size === 0 ? "усі цілі" : `${active.size} з ${slices.length} цілей`;
 
   return (
-    <Card title="🎯 Статки по цілях" subtitle={`Клік по цілі — лише вона; Ctrl/Cmd-клік або довге натискання — додати до вибраних. Сума і графік покажуть лише вибрані (зараз: ${label}).`}>
+    <Card title="🎯 Статки по цілях" subtitle={`Клік по цілі додає її до вибраних, повторний клік прибирає. Сума і графік покажуть лише вибрані (зараз: ${label}).`}>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Цілі">
-        <GoalChip label="Усі" value={sumSelectedGoals(slices, new Set())} pressed={active.size === 0} onSolo={() => setSelected(new Set())} />
+        <GoalChip label="Усі" value={sumSelectedGoals(slices, new Set())} pressed={active.size === 0} onClick={() => setSelected(new Set())} />
         {slices.map((s: GoalSlice) => (
-          <GoalChip key={s.id} label={s.name} value={s.value} pressed={active.has(s.id)} onSolo={() => setSelected(new Set([s.id]))} onToggle={() => toggle(s.id)} />
+          <GoalChip key={s.id} label={s.name} value={s.value} pressed={active.has(s.id)} onClick={() => toggle(s.id)} />
         ))}
       </div>
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
@@ -266,48 +266,14 @@ function GoalCapital({
   );
 }
 
-const LONG_PRESS_MS = 450;
-
-// Клік — лише ця ціль; Ctrl/Cmd/Shift-клік або довге натискання на телефоні — додати чи прибрати ціль з вибраних
-function GoalChip({
-  label,
-  value,
-  pressed,
-  onSolo,
-  onToggle,
-}: {
-  label: string;
-  value: number | null;
-  pressed: boolean;
-  onSolo: () => void;
-  onToggle?: () => void;
-}) {
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const longPressed = useRef(false);
-  const cancel = () => clearTimeout(timer.current);
-
+// Клік додає ціль до вибраних, повторний клік прибирає; вибрана ціль виділена контуром
+function GoalChip({ label, value, pressed, onClick }: { label: string; value: number | null; pressed: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       aria-pressed={pressed}
-      onPointerDown={() => {
-        longPressed.current = false;
-        if (!onToggle) return;
-        timer.current = setTimeout(() => {
-          longPressed.current = true;
-          onToggle();
-        }, LONG_PRESS_MS);
-      }}
-      onPointerUp={cancel}
-      onPointerLeave={cancel}
-      onPointerCancel={cancel}
-      onContextMenu={(e) => onToggle && e.preventDefault()}
-      onClick={(e) => {
-        if (longPressed.current) return;
-        if (onToggle && (e.ctrlKey || e.metaKey || e.shiftKey)) onToggle();
-        else onSolo();
-      }}
-      className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs transition min-w-0 select-none ${
+      onClick={onClick}
+      className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs transition min-w-0 ${
         pressed ? "bg-sky-950/70 border-sky-500 text-white" : "bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600"
       }`}
     >
