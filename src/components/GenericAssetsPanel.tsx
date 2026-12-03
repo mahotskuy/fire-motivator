@@ -3,36 +3,50 @@ import { CURRENCIES, FOREIGN_CURRENCIES, convertToUsd, isCurrency, type Currency
 import { usd } from "../domain/format";
 import { createGenericAsset, removeGenericAsset, updateGenericAsset } from "../domain/genericAssets";
 import { FIRE_GOAL_ID } from "../domain/goals";
-import type { GenericAsset, Goal } from "../domain/types";
+import { adjustmentEntry, openingEntry, reconcileEntry } from "../domain/ledger";
+import type { GenericAsset, Goal, LedgerEntry } from "../domain/types";
 import type { FxStatus } from "../hooks/useFxRates";
-import { AddButton, DeleteConfirm, FormActions, KebabMenu, Select, Sheet, SwipeHint, SwipeRow, formInput, formLabel } from "./rowKit";
+import { AssetHistory } from "./AssetHistory";
+import { AddButton, DeleteConfirm, FormActions, KebabMenu, Select, Sheet, SwipeHint, SwipeRow, formInput, formLabel, type ExtraAction } from "./rowKit";
+import { TransferSheet, type TransferSlice } from "./TransferSheet";
 import type { Notify } from "./Toasts";
 
 interface Props {
   genericAssets: GenericAsset[];
+  ledger: LedgerEntry[];
   goals: Goal[];
   fx: FxCache | null;
   fxStatus: FxStatus;
   onRefreshFx: () => void;
-  onChange: (fn: (list: GenericAsset[]) => GenericAsset[]) => void;
+  // Активи та журнал змінюються разом, щоб залишок завжди мав відповідний запис
+  onChange: (fn: (slice: TransferSlice) => TransferSlice) => void;
   notify: Notify;
 }
 
 type Patch = Parameters<typeof updateGenericAsset>[2];
 
-export function GenericAssetsPanel({ genericAssets, goals, fx, fxStatus, onRefreshFx, onChange, notify }: Props) {
+export function GenericAssetsPanel({ genericAssets, ledger, goals, fx, fxStatus, onRefreshFx, onChange, notify }: Props) {
   const [name, setName] = useState("");
   const [currency, setCurrency] = useState<Currency>("USD");
   const [amount, setAmount] = useState("");
   const [goalId, setGoalId] = useState(FIRE_GOAL_ID);
   const [sheet, setSheet] = useState<string | "add" | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [tab, setTab] = useState<"data" | "history">("data");
+  const [transferFrom, setTransferFrom] = useState<string | null>(null);
 
   const selectedGoal = goals.some((g) => g.id === goalId) ? goalId : FIRE_GOAL_ID;
   const hasForeign = genericAssets.some((a) => a.currency !== "USD");
   const staleWarning = hasForeign && !fxStatus.fresh && !fxStatus.loading;
   const current = genericAssets.find((a) => a.id === sheet);
   const close = () => setSheet(null);
+  const openSheet = (id: string, t: "data" | "history" = "data") => {
+    setTab(t);
+    setSheet(id);
+  };
+  const extrasFor = (asset: GenericAsset): ExtraAction[] => [
+    ...(genericAssets.length > 1 ? [{ icon: "⇄", label: "Переказ", onClick: () => setTransferFrom(asset.id) }] : []),
+  ];
   const goalName = (id: string) => goals.find((g) => g.id === id)?.name ?? "—";
 
   const add = () => {
@@ -44,7 +58,7 @@ export function GenericAssetsPanel({ genericAssets, goals, fx, fxStatus, onRefre
       );
       return;
     }
-    onChange((list) => [...list, res.asset]);
+    onChange((s) => ({ genericAssets: [...s.genericAssets, res.asset], ledger: [...s.ledger, openingEntry(res.asset)] }));
     notify(`🏦 Актив "${res.asset.name}" додано!`);
     setName("");
     setAmount("");
@@ -52,12 +66,18 @@ export function GenericAssetsPanel({ genericAssets, goals, fx, fxStatus, onRefre
   };
 
   const save = (id: string, patch: Patch) => {
-    onChange((list) => updateGenericAsset(list, id, patch, goals));
+    onChange((s) => {
+      const before = s.genericAssets.find((a) => a.id === id);
+      const next = updateGenericAsset(s.genericAssets, id, patch, goals);
+      const after = next.find((a) => a.id === id);
+      const entry = before && after ? adjustmentEntry(before, after) : null;
+      return { genericAssets: next, ledger: entry ? [...s.ledger, entry] : s.ledger };
+    });
     notify("☁️ Актив збережено");
   };
 
   const remove = (asset: GenericAsset) => {
-    onChange((list) => removeGenericAsset(list, asset.id));
+    onChange((s) => ({ ...s, genericAssets: removeGenericAsset(s.genericAssets, asset.id) }));
     notify(`🗑️ Актив "${asset.name}" видалено!`, "amber");
     setConfirming(null);
   };
@@ -87,8 +107,8 @@ export function GenericAssetsPanel({ genericAssets, goals, fx, fxStatus, onRefre
             Готівка, облігації та інші залишки без тікера. Кожен актив прив'язаний до однієї цілі; вартість у $ рахується за курсом.
           </p>
           <p className="text-xs text-slate-500 mt-0.5">
-            <span className="sm:hidden">Свайпни рядок вліво (або торкнись його), щоб змінити чи видалити</span>
-            <span className="hidden sm:inline">Натисни ⋮, щоб змінити чи видалити актив</span>
+            <span className="sm:hidden">Свайпни рядок вліво (або торкнись його), щоб переказати чи відкрити деталі</span>
+            <span className="hidden sm:inline">Натисни ⋮, щоб переказати чи відкрити деталі активу</span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
@@ -116,7 +136,7 @@ export function GenericAssetsPanel({ genericAssets, goals, fx, fxStatus, onRefre
         {genericAssets.length === 0 && <div className="py-4 text-center text-slate-500 text-xs">Ще немає інших активів</div>}
         {genericAssets.map((asset) => (
           <div key={asset.id} className="border-b border-slate-800/60">
-            <SwipeRow onEdit={() => setSheet(asset.id)} onDelete={() => setConfirming(asset.id)} className="py-2.5 flex items-center">
+            <SwipeRow extras={extrasFor(asset)} editLabel="📄|Деталі" onEdit={() => openSheet(asset.id)} className="py-2.5 flex items-center">
               <span className="flex-1 flex items-center justify-between min-w-0 gap-2">
                 <span className="min-w-0">
                   <span className="block font-extrabold text-white truncate">{asset.name}</span>
@@ -162,7 +182,7 @@ export function GenericAssetsPanel({ genericAssets, goals, fx, fxStatus, onRefre
                 <td className="py-2.5 px-2 text-slate-300">{goalName(asset.goalId)}</td>
                 <td className="py-2.5 px-2 text-right font-bold text-white">{valueText(asset)}</td>
                 <td className="py-2.5 pl-2 text-right">
-                  <KebabMenu onEdit={() => setSheet(asset.id)} onDelete={() => setConfirming(asset.id)} />
+                  <KebabMenu extras={extrasFor(asset)} editLabel="📄 Деталі" onEdit={() => openSheet(asset.id)} />
                 </td>
               </tr>
               {confirming === asset.id && (
@@ -180,8 +200,37 @@ export function GenericAssetsPanel({ genericAssets, goals, fx, fxStatus, onRefre
       </AddButton>
 
       {sheet && (
-        <Sheet title={current ? `✏️ ${current.name}` : "➕ Новий актив"} onClose={close}>
-          {current ? (
+        <Sheet title={current ? `📄 ${current.name}` : "➕ Новий актив"} onClose={close}>
+          {current && (
+            <div className="flex bg-slate-950 border border-slate-700 rounded-lg p-0.5 mb-3 text-xs font-bold" role="tablist">
+              {(["data", "history"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t}
+                  onClick={() => setTab(t)}
+                  className={`flex-1 py-1.5 rounded-md ${tab === t ? "bg-slate-800 text-white" : "text-slate-400"}`}
+                >
+                  {t === "data" ? "Дані" : "Історія"}
+                </button>
+              ))}
+            </div>
+          )}
+          {current && tab === "history" ? (
+            <AssetHistory
+              asset={current}
+              ledger={ledger}
+              onReconcile={() => {
+                onChange((s) => {
+                  const asset = s.genericAssets.find((a) => a.id === current.id);
+                  const entry = asset ? reconcileEntry(asset, s.ledger) : null;
+                  return entry ? { ...s, ledger: [...s.ledger, entry] } : s;
+                });
+                notify("☁️ Розбіжність записано в журнал");
+              }}
+            />
+          ) : current ? (
             <AssetForm
               key={current.id}
               initial={{ name: current.name, currency: current.currency, amount: String(current.amount), goalId: current.goalId }}
@@ -210,6 +259,18 @@ export function GenericAssetsPanel({ genericAssets, goals, fx, fxStatus, onRefre
             </div>
           )}
         </Sheet>
+      )}
+
+      {transferFrom && (
+        <TransferSheet
+          genericAssets={genericAssets}
+          ledger={ledger}
+          fx={fx}
+          fromId={transferFrom}
+          onCommit={onChange}
+          onDone={(m) => notify(m)}
+          onClose={() => setTransferFrom(null)}
+        />
       )}
     </div>
   );

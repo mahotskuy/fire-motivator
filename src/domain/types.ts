@@ -80,6 +80,27 @@ export interface Transaction {
   note: string;
 }
 
+export type LedgerKind = "initial" | "deposit" | "adjustment" | "transfer";
+
+// Один рядок журналу руху коштів по «іншому активу». amount зі знаком: + зарахування, − списання.
+// Журнал не змінює залишок сам: залишок активу окреме число, а журнал має з ним збігатися.
+export interface LedgerEntry {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  kind: LedgerKind;
+  assetId: string;
+  assetName: string;
+  currency: Currency;
+  amount: number;
+  // Обидві «ноги» одного переказу мають однаковий transferId
+  transferId?: string;
+  counterAssetId?: string;
+  counterAssetName?: string;
+  // Одиниць валюти зарахування за одиницю валюти списання
+  fxRate?: number;
+}
+
 export type DepositItem =
   | { kind: "stock"; ticker: string; shares: number; price: number; usd: number; fire: boolean }
   | { kind: "generic"; assetId: string; name: string; currency: Currency; amount: number; usd: number; fire: boolean };
@@ -104,6 +125,7 @@ export interface AppState {
   settings: Settings;
   assets: Asset[];
   genericAssets: GenericAsset[];
+  ledger: LedgerEntry[];
   snapshots: Snapshot[];
   goals: Goal[];
   transactions: Transaction[];
