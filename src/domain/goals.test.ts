@@ -30,7 +30,8 @@ describe("formatTags / collectTags", () => {
     expect(formatTags(undefined)).toBe("");
   });
 
-  it("collectTags_Goals_ReturnsSortedUnion", () => {
-    expect(collectTags([{ ...vacation, tags: ["b", "a"] }, { ...vacation, id: "x", tags: ["a", "c"] }, createFireGoal()])).toEqual(["a", "b", "c"]);
+  it("collectTags_Assets_ReturnsSortedUnion", () => {
+    const a = (tags?: string[]) => ({ id: "x", name: "x", currency: "USD" as const, amount: 1, goalId: "g", createdAt: "", updatedAt: "", tags });
+    expect(collectTags([a(["b", "a"]), a(["a", "c"]), a()])).toEqual(["a", "b", "c"]);
   });
 });

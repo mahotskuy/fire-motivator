@@ -1,6 +1,6 @@
 import { convertToUsd } from "./currency";
 import { finish, latestPerDay, type CapitalPeriod } from "./capitalHistory";
-import type { AppState, GenericAsset, Goal, Snapshot } from "./types";
+import type { AppState, GenericAsset, Snapshot } from "./types";
 
 export const TOTAL_KEY = "total";
 export const tagKey = (tag: string) => `t:${tag}`;
@@ -31,30 +31,28 @@ export function currentItems(state: Pick<AppState, "assets" | "genericAssets" | 
   ];
 }
 
-/** Теги позиції: власні теги активу плюс теги його цілі. */
-function tagsOf(item: TagItem, goals: Goal[], assets: GenericAsset[]): string[] {
-  const goalTags = goals.find((g) => g.id === item.goalId)?.tags ?? [];
-  const assetTags = item.assetId ? (assets.find((a) => a.id === item.assetId)?.tags ?? []) : [];
-  return [...goalTags, ...assetTags];
+/** Теги позиції — теги активу; акції тегів не мають. */
+function tagsOf(item: TagItem, assets: GenericAsset[]): string[] {
+  return item.assetId ? (assets.find((a) => a.id === item.assetId)?.tags ?? []) : [];
 }
 
 // Сума позицій із хоча б одним із тегів (без тегів — усі). null — серед потрібних позицій немає курсу.
-function sumItems(items: TagItem[], goals: Goal[], assets: GenericAsset[], tags: string[]): number | null {
+function sumItems(items: TagItem[], assets: GenericAsset[], tags: string[]): number | null {
   let total = 0;
   for (const item of items) {
-    if (tags.length && !tagsOf(item, goals, assets).some((t) => tags.includes(t))) continue;
+    if (tags.length && !tagsOf(item, assets).some((t) => tags.includes(t))) continue;
     if (item.value === null) return null;
     total += item.value;
   }
   return total;
 }
 
-function pointFor(date: string, live: boolean, items: TagItem[], goals: Goal[], assets: GenericAsset[], tags: string[]): TagPoint | null {
-  const total = sumItems(items, goals, assets, tags);
+function pointFor(date: string, live: boolean, items: TagItem[], assets: GenericAsset[], tags: string[]): TagPoint | null {
+  const total = sumItems(items, assets, tags);
   if (total === null) return null;
   const point = { date, live, [TOTAL_KEY]: total } as unknown as TagPoint;
   for (const t of tags) {
-    const v = sumItems(items, goals, assets, [t]);
+    const v = sumItems(items, assets, [t]);
     if (v === null) return null;
     point[tagKey(t)] = v;
   }
@@ -63,11 +61,10 @@ function pointFor(date: string, live: boolean, items: TagItem[], goals: Goal[], 
 
 /**
  * Історія суми коштів по вибраних хештегах: «разом» (кожна позиція один раз, без подвійного рахунку)
- * і окрема лінія на кожен тег. Теги беруться з активу та його цілі; `current` — остання точка «зараз».
+ * і окрема лінія на кожен тег. Теги беруться з активів; `current` — остання точка «зараз».
  */
 export function buildTagHistory(
   snapshots: Snapshot[],
-  goals: Goal[],
   assets: GenericAsset[],
   current: TagItem[],
   tags: string[],
@@ -77,8 +74,8 @@ export function buildTagHistory(
   const points = latestPerDay(snapshots)
     .map((s) => {
       const items = snapshotItems(s);
-      return items ? pointFor(s.date, false, items, goals, assets, tags) : null;
+      return items ? pointFor(s.date, false, items, assets, tags) : null;
     })
     .filter((p): p is TagPoint => p !== null);
-  return finish(points, pointFor(today, true, current, goals, assets, tags), period, today);
+  return finish(points, pointFor(today, true, current, assets, tags), period, today);
 }

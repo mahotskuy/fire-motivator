@@ -346,14 +346,14 @@ function TagChart({
   scale: ScaleMode;
   today: string;
 }) {
-  const { goals, genericAssets } = state;
-  const allTags = useMemo(() => collectTags(goals, genericAssets), [goals, genericAssets]);
+  const { genericAssets } = state;
+  const allTags = useMemo(() => collectTags(genericAssets), [genericAssets]);
   const [picked, setPicked] = useState<string[]>([]);
   // Тег міг зникнути після редагування цілей
   const tags = picked.filter((t) => allTags.includes(t)).slice(0, MAX_SLICES);
   const toggle = (t: string) => setPicked(tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t]);
 
-  const points = useMemo(() => buildTagHistory(snapshots, goals, genericAssets, currentItems(state), tags, period, today), [snapshots, goals, genericAssets, state.assets, state.fx, tags.join("|"), period, today]);
+  const points = useMemo(() => buildTagHistory(snapshots, genericAssets, currentItems(state), tags, period, today), [snapshots, genericAssets, state.assets, state.fx, tags.join("|"), period, today]);
   const last = points[points.length - 1];
   const first = points[0];
   const change = last && first ? Number(last[TOTAL_KEY]) - Number(first[TOTAL_KEY]) : 0;
@@ -361,17 +361,17 @@ function TagChart({
   const multi = tags.length > 1;
 
   const series = [
-    ...(multi || tags.length === 0 ? [{ key: TOTAL_KEY, label: tags.length ? "Разом (унікальні цілі)" : "Усі цілі", short: "Разом", color: "#e2e8f0", dash: multi }] : []),
+    ...(multi || tags.length === 0 ? [{ key: TOTAL_KEY, label: tags.length ? "Разом (без дублів)" : "Усі цілі", short: "Разом", color: "#e2e8f0", dash: multi }] : []),
     ...tags.map((t) => ({ key: tagKey(t), label: `#${t}`, short: `#${t}`, color: colorOf(t) })),
   ];
 
   return (
     <Card
       title="🏷️ Кошти за хештегами"
-      subtitle="Сума вартості активів із вибраними хештегами (власними та тегами їхньої цілі). Без вибору — усі цілі; кілька тегів — лінія на кожен і пунктир «Разом» без подвійного рахунку."
+      subtitle="Сума вартості активів із вибраними хештегами. Без вибору — усі цілі; кілька тегів — лінія на кожен і пунктир «Разом» без подвійного рахунку."
     >
       <>
-          {allTags.length === 0 && <p className="text-[11px] text-slate-400">Додай хештеги до активів чи цілей — тут з'явиться фільтр за ними.</p>}
+          {allTags.length === 0 && <p className="text-[11px] text-slate-400">Додай хештеги до інших активів — тут з'явиться фільтр за ними.</p>}
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Хештеги">
             {allTags.map((t) => {
               const on = tags.includes(t);

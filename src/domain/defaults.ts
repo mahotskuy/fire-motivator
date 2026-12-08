@@ -71,8 +71,8 @@ export function createDefaultState(): AppState {
     ],
     goals: [
       createFireGoal(),
-      { id: SAMPLE_CUSHION_ID, name: "🛡️ Фінансова подушка", targetAmount: 3000, targetDate: "2027-06-30", tags: ["безпека"] },
-      { id: "goal-vacation", name: "🏔️ Відпустка", targetAmount: 1000, targetDate: "2027-08-01", tags: ["подорож", "2027"] },
+      { id: SAMPLE_CUSHION_ID, name: "🛡️ Фінансова подушка", targetAmount: 3000, targetDate: "2027-06-30" },
+      { id: "goal-vacation", name: "🏔️ Відпустка", targetAmount: 1000, targetDate: "2027-08-01" },
     ],
     transactions: [
       { date: "2026-09-05", goalName: "🛡️ Фінансова подушка", goalId: SAMPLE_CUSHION_ID, amount: 500, note: "Приклад" },
@@ -108,9 +108,6 @@ function normalizeGoals(raw: unknown, fallback: Goal[]): Goal[] {
       name: item.name,
       targetAmount: Number(item.targetAmount) || 0,
       targetDate: typeof item.targetDate === "string" ? item.targetDate : "",
-      ...(Array.isArray(item.tags) && item.tags.length
-        ? { tags: parseTags(item.tags.filter((t): t is string => typeof t === "string").join(" ")) }
-        : {}),
     });
   }
   return goals;

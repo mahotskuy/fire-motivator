@@ -72,8 +72,6 @@ export interface Goal {
   targetAmount: number;
   targetDate: string;
   builtIn?: boolean;
-  // Free-form hashtags (stored without '#', lowercase) for extra info about the goal.
-  tags?: string[];
 }
 
 export interface Transaction {
