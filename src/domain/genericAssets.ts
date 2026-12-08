@@ -1,4 +1,5 @@
 import { isCurrency, type Currency } from "./currency";
+import { parseTags } from "./goals";
 import type { GenericAsset, Goal } from "./types";
 
 export interface GenericAssetInput {
@@ -6,6 +7,7 @@ export interface GenericAssetInput {
   currency: Currency;
   amount: number;
   goalId: string;
+  tags?: string[];
 }
 
 export type CreateResult = { ok: true; asset: GenericAsset } | { ok: false; error: string };
@@ -27,7 +29,7 @@ export function createGenericAsset(input: GenericAssetInput, goals: Goal[], now:
   const stamp = now.toISOString();
   return {
     ok: true,
-    asset: { id: newId("asset"), name, currency: input.currency, amount: input.amount, goalId: input.goalId, createdAt: stamp, updatedAt: stamp },
+    asset: { id: newId("asset"), name, currency: input.currency, amount: input.amount, goalId: input.goalId, ...(input.tags?.length ? { tags: input.tags } : {}), createdAt: stamp, updatedAt: stamp },
   };
 }
 
@@ -45,8 +47,17 @@ export function updateGenericAsset(
     if (patch.currency !== undefined && isCurrency(patch.currency)) next.currency = patch.currency;
     if (patch.amount !== undefined && isValidAmount(patch.amount)) next.amount = patch.amount;
     if (patch.goalId !== undefined && goals.some((g) => g.id === patch.goalId)) next.goalId = patch.goalId;
+    if (patch.tags !== undefined) {
+      const tags = parseTags(patch.tags.join(" "));
+      if (tags.length) next.tags = tags;
+      else delete next.tags;
+    }
     const changed =
-      next.name !== asset.name || next.currency !== asset.currency || next.amount !== asset.amount || next.goalId !== asset.goalId;
+      next.name !== asset.name ||
+      next.currency !== asset.currency ||
+      next.amount !== asset.amount ||
+      next.goalId !== asset.goalId ||
+      (next.tags ?? []).join(" ") !== (asset.tags ?? []).join(" ");
     return changed ? { ...next, updatedAt: now.toISOString() } : asset;
   });
 }

@@ -148,6 +148,9 @@ function normalizeGenericAssets(raw: unknown, goals: Goal[]): GenericAsset[] {
       currency: item.currency,
       amount,
       goalId: typeof item.goalId === "string" && goals.some((g) => g.id === item.goalId) ? item.goalId : FIRE_GOAL_ID,
+      ...(Array.isArray(item.tags) && parseTags(item.tags.filter((t): t is string => typeof t === "string").join(" ")).length
+        ? { tags: parseTags(item.tags.filter((t): t is string => typeof t === "string").join(" ")) }
+        : {}),
       createdAt: created,
       updatedAt: typeof item.updatedAt === "string" && item.updatedAt ? item.updatedAt : created,
     });

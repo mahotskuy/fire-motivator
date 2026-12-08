@@ -1,41 +1,60 @@
+import { convertToUsd } from "./currency";
 import { finish, latestPerDay, type CapitalPeriod } from "./capitalHistory";
-import type { Goal, Snapshot } from "./types";
+import type { AppState, GenericAsset, Goal, Snapshot } from "./types";
 
 export const TOTAL_KEY = "total";
 export const tagKey = (tag: string) => `t:${tag}`;
 
 export type TagPoint = { date: string; live: boolean } & Record<string, number>;
 
-/** Цілі, що мають хоча б один із вибраних хештегів; без вибору — усі цілі. */
-export function goalsForTags(goals: Goal[], tags: string[]): Goal[] {
-  return tags.length ? goals.filter((g) => g.tags?.some((t) => tags.includes(t))) : goals;
+/** Одна позиція: акції цілі або інший актив. null у value — немає курсу. */
+export interface TagItem {
+  goalId: string;
+  assetId?: string;
+  value: number | null;
 }
 
-/** Вартість у знімку по цілях (акції + інші активи в USD). null — старий знімок без розбивки. */
-export function valueByGoal(s: Snapshot): Record<string, number> | null {
+/** Позиції зі знімка (акції та інші активи). null — старий знімок без розбивки. */
+export function snapshotItems(s: Snapshot): TagItem[] | null {
   if (!s.stocks || !s.genericAssets) return null;
-  const out: Record<string, number> = {};
-  for (const x of s.stocks) out[x.goalId] = (out[x.goalId] ?? 0) + x.value;
-  for (const x of s.genericAssets) out[x.goalId] = (out[x.goalId] ?? 0) + x.usdValue;
-  return out;
+  return [
+    ...s.stocks.map((x) => ({ goalId: x.goalId, value: x.value })),
+    ...s.genericAssets.map((x) => ({ goalId: x.goalId, assetId: x.id, value: x.usdValue })),
+  ];
 }
 
-const sumGoals = (goals: Goal[], values: Record<string, number | null>): number | null => {
+/** Поточні позиції: акції (за вартістю) та інші активи в USD (null — немає курсу). */
+export function currentItems(state: Pick<AppState, "assets" | "genericAssets" | "fx">): TagItem[] {
+  return [
+    ...state.assets.map((a) => ({ goalId: a.goalId, value: (Number(a.shares) || 0) * (Number(a.marketPrice) || 0) })),
+    ...state.genericAssets.map((a) => ({ goalId: a.goalId, assetId: a.id, value: convertToUsd(a.amount, a.currency, state.fx?.rates) })),
+  ];
+}
+
+/** Теги позиції: власні теги активу плюс теги його цілі. */
+function tagsOf(item: TagItem, goals: Goal[], assets: GenericAsset[]): string[] {
+  const goalTags = goals.find((g) => g.id === item.goalId)?.tags ?? [];
+  const assetTags = item.assetId ? (assets.find((a) => a.id === item.assetId)?.tags ?? []) : [];
+  return [...goalTags, ...assetTags];
+}
+
+// Сума позицій із хоча б одним із тегів (без тегів — усі). null — серед потрібних позицій немає курсу.
+function sumItems(items: TagItem[], goals: Goal[], assets: GenericAsset[], tags: string[]): number | null {
   let total = 0;
-  for (const g of goals) {
-    const v = values[g.id];
-    if (v === null) return null;
-    total += v ?? 0;
+  for (const item of items) {
+    if (tags.length && !tagsOf(item, goals, assets).some((t) => tags.includes(t))) continue;
+    if (item.value === null) return null;
+    total += item.value;
   }
   return total;
-};
+}
 
-function pointFor(date: string, live: boolean, goals: Goal[], tags: string[], values: Record<string, number | null>): TagPoint | null {
-  const total = sumGoals(goalsForTags(goals, tags), values);
+function pointFor(date: string, live: boolean, items: TagItem[], goals: Goal[], assets: GenericAsset[], tags: string[]): TagPoint | null {
+  const total = sumItems(items, goals, assets, tags);
   if (total === null) return null;
   const point = { date, live, [TOTAL_KEY]: total } as unknown as TagPoint;
   for (const t of tags) {
-    const v = sumGoals(goals.filter((g) => g.tags?.includes(t)), values);
+    const v = sumItems(items, goals, assets, [t]);
     if (v === null) return null;
     point[tagKey(t)] = v;
   }
@@ -43,22 +62,23 @@ function pointFor(date: string, live: boolean, goals: Goal[], tags: string[], va
 }
 
 /**
- * Історія суми коштів по вибраних хештегах: «разом» (унікальні цілі, без подвійного рахунку)
- * і окрема лінія на кожен тег. `current` — поточні баланси цілей як остання точка «зараз».
+ * Історія суми коштів по вибраних хештегах: «разом» (кожна позиція один раз, без подвійного рахунку)
+ * і окрема лінія на кожен тег. Теги беруться з активу та його цілі; `current` — остання точка «зараз».
  */
 export function buildTagHistory(
   snapshots: Snapshot[],
   goals: Goal[],
-  current: Record<string, number | null>,
+  assets: GenericAsset[],
+  current: TagItem[],
   tags: string[],
   period: CapitalPeriod,
   today: string,
 ): TagPoint[] {
   const points = latestPerDay(snapshots)
     .map((s) => {
-      const v = valueByGoal(s);
-      return v ? pointFor(s.date, false, goals, tags, v) : null;
+      const items = snapshotItems(s);
+      return items ? pointFor(s.date, false, items, goals, assets, tags) : null;
     })
     .filter((p): p is TagPoint => p !== null);
-  return finish(points, pointFor(today, true, goals, tags, current), period, today);
+  return finish(points, pointFor(today, true, current, goals, assets, tags), period, today);
 }

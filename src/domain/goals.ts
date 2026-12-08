@@ -35,6 +35,7 @@ export function formatTags(tags: string[] | undefined): string {
   return (tags ?? []).map((t) => `#${t}`).join(" ");
 }
 
-export function collectTags(goals: Goal[]): string[] {
-  return [...new Set(goals.flatMap((g) => g.tags ?? []))].sort((a, b) => a.localeCompare(b));
+export function collectTags(goals: Goal[], assets: GenericAsset[] = []): string[] {
+  const all = [...goals.flatMap((g) => g.tags ?? []), ...assets.flatMap((a) => a.tags ?? [])];
+  return [...new Set(all)].sort((a, b) => a.localeCompare(b));
 }

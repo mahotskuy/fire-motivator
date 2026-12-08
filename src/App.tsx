@@ -278,8 +278,6 @@ function Dashboard({ storage, account }: { storage: StateStorage; account?: Acco
             assets={state.assets}
             goalState={state}
             rules={rules}
-            goals={state.goals}
-            goalBalances={balances}
             onOpenSnapshots={() => changeTab("assets")}
           />
           <DepositsPanel

@@ -8,8 +8,8 @@ import { localDateString } from "../domain/deposits";
 import { buildGoalHistory, getGoalSlices, sumSelectedGoals, type GoalSlice } from "../domain/goalCapital";
 import { signedUsd, usd } from "../domain/format";
 import { collectTags } from "../domain/goals";
-import { buildTagHistory, tagKey, TOTAL_KEY } from "../domain/tagHistory";
-import type { AppState, Asset, Goal, Snapshot } from "../domain/types";
+import { buildTagHistory, currentItems, tagKey, TOTAL_KEY } from "../domain/tagHistory";
+import type { AppState, Asset, Snapshot } from "../domain/types";
 import type { Wealth } from "../domain/wealth";
 import { TimeChart } from "./TimeChart";
 
@@ -95,14 +95,11 @@ interface Props {
   assets: Asset[];
   goalState: Pick<AppState, "assets" | "genericAssets" | "fx" | "goals">;
   rules: FireRules;
-  goals: Goal[];
-  // Поточна вартість цілей (null — немає курсу)
-  goalBalances: Record<string, number | null>;
   onOpenSnapshots: () => void;
 }
 
 /** Графіки вкладки Analytics: капітал і вкладене, FIRE-капітал проти плану, розподіл ETF. Період і шкала спільні. */
-export function CapitalCharts({ snapshots, wealth, assets, goalState, rules, goals, goalBalances, onOpenSnapshots }: Props) {
+export function CapitalCharts({ snapshots, wealth, assets, goalState, rules, onOpenSnapshots }: Props) {
   const [period, setPeriod] = useState<CapitalPeriod>("all");
   const [scale, setScale] = useState<ScaleMode>("auto");
   const [scope, setScope] = useState<CapitalScope>("wealth");
@@ -195,7 +192,7 @@ export function CapitalCharts({ snapshots, wealth, assets, goalState, rules, goa
         </Card>
       </div>
 
-      <TagChart snapshots={snapshots} goals={goals} balances={goalBalances} period={period} scale={scale} today={today} />
+      <TagChart snapshots={snapshots} state={goalState} period={period} scale={scale} today={today} />
 
       {fewPoints && (
         <p className="text-[11px] text-slate-400">
@@ -338,26 +335,25 @@ function EtfAllocation({ slices }: { slices: ReturnType<typeof getEtfAllocation>
 
 function TagChart({
   snapshots,
-  goals,
-  balances,
+  state,
   period,
   scale,
   today,
 }: {
   snapshots: Snapshot[];
-  goals: Goal[];
-  balances: Record<string, number | null>;
+  state: Pick<AppState, "assets" | "genericAssets" | "fx" | "goals">;
   period: CapitalPeriod;
   scale: ScaleMode;
   today: string;
 }) {
-  const allTags = useMemo(() => collectTags(goals), [goals]);
+  const { goals, genericAssets } = state;
+  const allTags = useMemo(() => collectTags(goals, genericAssets), [goals, genericAssets]);
   const [picked, setPicked] = useState<string[]>([]);
   // Тег міг зникнути після редагування цілей
   const tags = picked.filter((t) => allTags.includes(t)).slice(0, MAX_SLICES);
   const toggle = (t: string) => setPicked(tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t]);
 
-  const points = useMemo(() => buildTagHistory(snapshots, goals, balances, tags, period, today), [snapshots, goals, balances, tags.join("|"), period, today]);
+  const points = useMemo(() => buildTagHistory(snapshots, goals, genericAssets, currentItems(state), tags, period, today), [snapshots, goals, genericAssets, state.assets, state.fx, tags.join("|"), period, today]);
   const last = points[points.length - 1];
   const first = points[0];
   const change = last && first ? Number(last[TOTAL_KEY]) - Number(first[TOTAL_KEY]) : 0;
@@ -372,10 +368,10 @@ function TagChart({
   return (
     <Card
       title="🏷️ Кошти за хештегами"
-      subtitle="Сума вартості цілей із вибраними хештегами. Без вибору — усі цілі; кілька тегів — лінія на кожен і пунктир «Разом» без подвійного рахунку."
+      subtitle="Сума вартості активів із вибраними хештегами (власними та тегами їхньої цілі). Без вибору — усі цілі; кілька тегів — лінія на кожен і пунктир «Разом» без подвійного рахунку."
     >
       <>
-          {allTags.length === 0 && <p className="text-[11px] text-slate-400">Додай хештеги до цілей на вкладці «Цілі» — тут з'явиться фільтр за ними.</p>}
+          {allTags.length === 0 && <p className="text-[11px] text-slate-400">Додай хештеги до активів чи цілей — тут з'явиться фільтр за ними.</p>}
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Хештеги">
             {allTags.map((t) => {
               const on = tags.includes(t);

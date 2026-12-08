@@ -2,7 +2,7 @@ import { Fragment, useState } from "react";
 import { CURRENCIES, FOREIGN_CURRENCIES, convertToUsd, isCurrency, type Currency, type FxCache } from "../domain/currency";
 import { usd } from "../domain/format";
 import { createGenericAsset, removeGenericAsset, updateGenericAsset } from "../domain/genericAssets";
-import { FIRE_GOAL_ID } from "../domain/goals";
+import { FIRE_GOAL_ID, formatTags, parseTags } from "../domain/goals";
 import { adjustmentEntry, openingEntry, reconcileEntry } from "../domain/ledger";
 import type { GenericAsset, Goal, LedgerEntry } from "../domain/types";
 import type { FxStatus } from "../hooks/useFxRates";
@@ -30,6 +30,7 @@ export function GenericAssetsPanel({ genericAssets, ledger, goals, fx, fxStatus,
   const [currency, setCurrency] = useState<Currency>("USD");
   const [amount, setAmount] = useState("");
   const [goalId, setGoalId] = useState(FIRE_GOAL_ID);
+  const [tags, setTags] = useState("");
   const [sheet, setSheet] = useState<string | "add" | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [tab, setTab] = useState<"data" | "history">("data");
@@ -50,7 +51,7 @@ export function GenericAssetsPanel({ genericAssets, ledger, goals, fx, fxStatus,
   const goalName = (id: string) => goals.find((g) => g.id === id)?.name ?? "—";
 
   const add = () => {
-    const res = createGenericAsset({ name, currency, amount: Number(amount), goalId: selectedGoal }, goals);
+    const res = createGenericAsset({ name, currency, amount: Number(amount), goalId: selectedGoal, tags: parseTags(tags) }, goals);
     if (!res.ok) {
       notify(
         res.error === "amount" ? "⚠️ Сума має бути числом не менше нуля!" : "⚠️ Вкажи назву, валюту, суму та ціль!",
@@ -62,6 +63,7 @@ export function GenericAssetsPanel({ genericAssets, ledger, goals, fx, fxStatus,
     notify(`🏦 Актив "${res.asset.name}" додано!`);
     setName("");
     setAmount("");
+    setTags("");
     close();
   };
 
@@ -143,6 +145,7 @@ export function GenericAssetsPanel({ genericAssets, ledger, goals, fx, fxStatus,
                   <span className="block text-[10px] text-slate-500">
                     {asset.amount.toLocaleString("en-US")} {asset.currency} · {goalName(asset.goalId)}
                   </span>
+                  {!!asset.tags?.length && <span className="block text-[10px] text-indigo-300 truncate">{formatTags(asset.tags)}</span>}
                 </span>
                 <span className="font-bold text-white text-sm">{valueText(asset)}</span>
               </span>
@@ -179,7 +182,10 @@ export function GenericAssetsPanel({ genericAssets, ledger, goals, fx, fxStatus,
                 <td className="py-2.5 pr-2 font-semibold text-white">{asset.name}</td>
                 <td className="py-2.5 px-2 text-slate-300">{asset.currency}</td>
                 <td className="py-2.5 px-2 text-sky-300 font-bold">{asset.amount.toLocaleString("en-US")}</td>
-                <td className="py-2.5 px-2 text-slate-300">{goalName(asset.goalId)}</td>
+                <td className="py-2.5 px-2 text-slate-300">
+                  {goalName(asset.goalId)}
+                  {!!asset.tags?.length && <div className="text-[11px] text-indigo-300">{formatTags(asset.tags)}</div>}
+                </td>
                 <td className="py-2.5 px-2 text-right font-bold text-white">{valueText(asset)}</td>
                 <td className="py-2.5 pl-2 text-right">
                   <KebabMenu extras={extrasFor(asset)} editLabel="📄 Деталі" onEdit={() => openSheet(asset.id)} />
@@ -233,10 +239,10 @@ export function GenericAssetsPanel({ genericAssets, ledger, goals, fx, fxStatus,
           ) : current ? (
             <AssetForm
               key={current.id}
-              initial={{ name: current.name, currency: current.currency, amount: String(current.amount), goalId: current.goalId }}
+              initial={{ name: current.name, currency: current.currency, amount: String(current.amount), goalId: current.goalId, tags: formatTags(current.tags) }}
               goals={goals}
               onSubmit={(v) => {
-                save(current.id, { name: v.name, currency: v.currency, amount: Number(v.amount), goalId: v.goalId });
+                save(current.id, { name: v.name, currency: v.currency, amount: Number(v.amount), goalId: v.goalId, tags: parseTags(v.tags) });
                 close();
               }}
               onCancel={close}
@@ -249,11 +255,12 @@ export function GenericAssetsPanel({ genericAssets, ledger, goals, fx, fxStatus,
             <div className="space-y-2">
               <Fields
                 goals={goals}
-                values={{ name, currency, amount, goalId: selectedGoal }}
+                values={{ name, currency, amount, goalId: selectedGoal, tags }}
                 onName={setName}
                 onCurrency={setCurrency}
                 onAmount={setAmount}
                 onGoal={setGoalId}
+                onTags={setTags}
               />
               <FormActions onSave={add} onCancel={close} />
             </div>
@@ -281,15 +288,17 @@ interface Values {
   currency: Currency;
   amount: string;
   goalId: string;
+  tags: string;
 }
 
-function Fields({ goals, values, onName, onCurrency, onAmount, onGoal }: {
+function Fields({ goals, values, onName, onCurrency, onAmount, onGoal, onTags }: {
   goals: Goal[];
   values: Values;
   onName: (v: string) => void;
   onCurrency: (v: Currency) => void;
   onAmount: (v: string) => void;
   onGoal: (v: string) => void;
+  onTags: (v: string) => void;
 }) {
   return (
     <>
@@ -311,6 +320,10 @@ function Fields({ goals, values, onName, onCurrency, onAmount, onGoal }: {
         <span className={formLabel}>Ціль</span>
         <Select value={values.goalId} onChange={onGoal} options={goals.map((g) => ({ value: g.id, label: g.name }))} />
       </label>
+      <label className="block">
+        <span className={formLabel}>Хештеги</span>
+        <input type="text" placeholder="#авто #2027" value={values.tags} onChange={(e) => onTags(e.target.value)} className={formInput} />
+      </label>
     </>
   );
 }
@@ -328,6 +341,7 @@ function AssetForm({ initial, goals, onSubmit, onCancel, onDelete }: { initial: 
         onCurrency={(currency) => setV({ ...v, currency })}
         onAmount={(amount) => setV({ ...v, amount })}
         onGoal={(goalId) => setV({ ...v, goalId })}
+        onTags={(tags) => setV({ ...v, tags })}
       />
       <FormActions saveDisabled={!valid} onSave={() => onSubmit(v)} onCancel={onCancel} onDelete={onDelete} />
     </div>
