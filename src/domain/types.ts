@@ -23,6 +23,8 @@ export interface GenericAsset {
   currency: Currency;
   amount: number;
   goalId: string;
+  // Free-form hashtags (stored without '#', lowercase)
+  tags?: string[];
   createdAt: string;
   updatedAt: string;
 }

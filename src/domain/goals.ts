@@ -21,3 +21,20 @@ export function canDeleteGoal(goalId: string, assets: Asset[], genericAssets: Ge
 export function isDeletedGoalTransaction(t: Transaction, goals: Goal[]): boolean {
   return !t.goalId || !goals.some((g) => g.id === t.goalId);
 }
+
+// "#авто, #2027 відпустка" -> ["авто", "2027", "відпустка"]: split on whitespace/commas, drop '#', lowercase, dedupe.
+export function parseTags(input: string): string[] {
+  const tags = input
+    .split(/[\s,;]+/)
+    .map((t) => t.replace(/^#+/, "").toLowerCase())
+    .filter(Boolean);
+  return [...new Set(tags)];
+}
+
+export function formatTags(tags: string[] | undefined): string {
+  return (tags ?? []).map((t) => `#${t}`).join(" ");
+}
+
+export function collectTags(assets: GenericAsset[]): string[] {
+  return [...new Set(assets.flatMap((a) => a.tags ?? []))].sort((a, b) => a.localeCompare(b));
+}

@@ -39,7 +39,7 @@ function cutoffDate(today: string, period: CapitalPeriod): string | null {
 }
 
 // З кількох знімків за день береться найпізніший
-function latestPerDay(snapshots: Snapshot[]): Snapshot[] {
+export function latestPerDay(snapshots: Snapshot[]): Snapshot[] {
   const latest = new Map<string, Snapshot>();
   for (const s of snapshots) {
     const prev = latest.get(s.date);
@@ -49,7 +49,7 @@ function latestPerDay(snapshots: Snapshot[]): Snapshot[] {
 }
 
 // Поточний стан як остання точка «зараз» замінює знімок за сьогодні; далі — фільтр періоду і сортування
-function finish<P extends { date: string }>(points: P[], live: P | null, period: CapitalPeriod, today: string): P[] {
+export function finish<P extends { date: string }>(points: P[], live: P | null, period: CapitalPeriod, today: string): P[] {
   const byDate = new Map(points.map((p) => [p.date, p]));
   if (live) byDate.set(today, live);
   const cut = cutoffDate(today, period);

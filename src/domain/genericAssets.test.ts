@@ -121,3 +121,21 @@ describe("isDeletedGoalTransaction", () => {
     expect(isDeletedGoalTransaction({ ...base, goalName: "Gone" }, goals)).toBe(true);
   });
 });
+
+describe("asset tags", () => {
+  const goals = [{ id: "g", name: "G", targetAmount: 1, targetDate: "" }];
+
+  it("createGenericAsset_WithTags_StoresTags", () => {
+    const res = createGenericAsset({ name: "A", currency: "USD", amount: 1, goalId: "g", tags: ["авто"] }, goals);
+    expect(res.ok && res.asset.tags).toEqual(["авто"]);
+  });
+
+  it("updateGenericAsset_TagsChangedAndCleared_UpdatesAndRemoves", () => {
+    const res = createGenericAsset({ name: "A", currency: "USD", amount: 1, goalId: "g" }, goals);
+    if (!res.ok) throw new Error("create failed");
+    const tagged = updateGenericAsset([res.asset], res.asset.id, { tags: ["#Авто", "авто", "2027"] }, goals);
+    expect(tagged[0].tags).toEqual(["авто", "2027"]);
+    const cleared = updateGenericAsset(tagged, res.asset.id, { tags: [] }, goals);
+    expect(cleared[0].tags).toBeUndefined();
+  });
+});

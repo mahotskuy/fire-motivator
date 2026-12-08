@@ -7,6 +7,8 @@ import type { ScaleMode } from "../domain/chartScale";
 import { localDateString } from "../domain/deposits";
 import { buildGoalHistory, getGoalSlices, sumSelectedGoals, type GoalSlice } from "../domain/goalCapital";
 import { signedUsd, usd } from "../domain/format";
+import { collectTags } from "../domain/goals";
+import { buildTagHistory, currentItems, tagKey, TOTAL_KEY } from "../domain/tagHistory";
 import type { AppState, Asset, Snapshot } from "../domain/types";
 import type { Wealth } from "../domain/wealth";
 import { TimeChart } from "./TimeChart";
@@ -190,6 +192,8 @@ export function CapitalCharts({ snapshots, wealth, assets, goalState, rules, onO
         </Card>
       </div>
 
+      <TagChart snapshots={snapshots} state={goalState} period={period} scale={scale} today={today} />
+
       {fewPoints && (
         <p className="text-[11px] text-slate-400">
           Точок поки мало: кожен знімок статків додає точку на графіки.{" "}
@@ -325,6 +329,90 @@ function EtfAllocation({ slices }: { slices: ReturnType<typeof getEtfAllocation>
           </div>
         </>
       )}
+    </Card>
+  );
+}
+
+function TagChart({
+  snapshots,
+  state,
+  period,
+  scale,
+  today,
+}: {
+  snapshots: Snapshot[];
+  state: Pick<AppState, "assets" | "genericAssets" | "fx" | "goals">;
+  period: CapitalPeriod;
+  scale: ScaleMode;
+  today: string;
+}) {
+  const { genericAssets } = state;
+  const allTags = useMemo(() => collectTags(genericAssets), [genericAssets]);
+  const [picked, setPicked] = useState<string[]>([]);
+  // Тег міг зникнути після редагування цілей
+  const tags = picked.filter((t) => allTags.includes(t)).slice(0, MAX_SLICES);
+  const toggle = (t: string) => setPicked(tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t]);
+
+  const points = useMemo(() => buildTagHistory(snapshots, genericAssets, currentItems(state), tags, period, today), [snapshots, genericAssets, state.assets, state.fx, tags.join("|"), period, today]);
+  const last = points[points.length - 1];
+  const first = points[0];
+  const change = last && first ? Number(last[TOTAL_KEY]) - Number(first[TOTAL_KEY]) : 0;
+  const colorOf = (t: string) => PALETTE[tags.indexOf(t) % PALETTE.length];
+  const multi = tags.length > 1;
+
+  const series = [
+    ...(multi || tags.length === 0 ? [{ key: TOTAL_KEY, label: tags.length ? "Разом (без дублів)" : "Усі цілі", short: "Разом", color: "#e2e8f0", dash: multi }] : []),
+    ...tags.map((t) => ({ key: tagKey(t), label: `#${t}`, short: `#${t}`, color: colorOf(t) })),
+  ];
+
+  return (
+    <Card
+      title="🏷️ Кошти за хештегами"
+      subtitle="Сума вартості активів із вибраними хештегами. Без вибору — усі цілі; кілька тегів — лінія на кожен і пунктир «Разом» без подвійного рахунку."
+    >
+      <>
+          {allTags.length === 0 && <p className="text-[11px] text-slate-400">Додай хештеги до інших активів — тут з'явиться фільтр за ними.</p>}
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Хештеги">
+            {allTags.map((t) => {
+              const on = tags.includes(t);
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggle(t)}
+                  className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${on ? "text-white" : "bg-slate-800/60 border-slate-700 text-slate-300 hover:border-slate-500"}`}
+                  style={on ? { background: `${colorOf(t)}33`, borderColor: colorOf(t) } : undefined}
+                >
+                  <span style={on ? { color: colorOf(t) } : undefined}>#</span>
+                  {t}
+                </button>
+              );
+            })}
+            {tags.length > 0 && (
+              <button type="button" onClick={() => setPicked([])} className="text-xs text-slate-400 hover:text-slate-200 px-1">
+                ✕ скинути
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <Stat label={tags.length ? "Разом за тегами" : "Усі цілі"} value={last ? money(Number(last[TOTAL_KEY])) : "—"} />
+            <Stat label="На початку періоду" value={first ? money(Number(first[TOTAL_KEY])) : "—"} />
+            <Stat label="Зміна" value={last ? delta(change) : "—"} tone={last ? tone(change) : undefined} />
+          </div>
+          {points.length === 0 ? (
+            <Empty>Немає даних для цього періоду (потрібні повні знімки й курс валют).</Empty>
+          ) : (
+            <TimeChart
+              points={points}
+              scale={scale}
+              ariaLabel="Сума коштів за вибраними хештегами"
+              series={series}
+              fills={tags.length <= 1 ? [{ from: "base", to: tags.length ? tagKey(tags[0]) : TOTAL_KEY, color: tags.length ? colorOf(tags[0]) : CAPITAL, opacity: 0.15 }] : []}
+            />
+          )}
+          {points.length < 3 && <p className="text-[11px] text-slate-400">Історія будується зі знімків статків — чим більше знімків, тим повніша лінія.</p>}
+      </>
     </Card>
   );
 }
