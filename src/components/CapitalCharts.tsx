@@ -374,10 +374,8 @@ function TagChart({
       title="🏷️ Кошти за хештегами"
       subtitle="Сума вартості цілей із вибраними хештегами. Без вибору — усі цілі; кілька тегів — лінія на кожен і пунктир «Разом» без подвійного рахунку."
     >
-      {allTags.length === 0 ? (
-        <Empty>Додай хештеги до цілей на вкладці «Цілі» — і тут з'явиться фільтр.</Empty>
-      ) : (
-        <>
+      <>
+          {allTags.length === 0 && <p className="text-[11px] text-slate-400">Додай хештеги до цілей на вкладці «Цілі» — тут з'явиться фільтр за ними.</p>}
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Хештеги">
             {allTags.map((t) => {
               const on = tags.includes(t);
@@ -418,8 +416,7 @@ function TagChart({
             />
           )}
           {points.length < 3 && <p className="text-[11px] text-slate-400">Історія будується зі знімків статків — чим більше знімків, тим повніша лінія.</p>}
-        </>
-      )}
+      </>
     </Card>
   );
 }
